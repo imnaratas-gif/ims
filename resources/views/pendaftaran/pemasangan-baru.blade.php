@@ -56,17 +56,42 @@
         }
     </style>
 
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
-        <nav class="text-sm text-gray-500">
-            <a href="{{ route('pendaftaran') }}" class="hover:text-blue-600 transition-colors">IMS</a>
-            <span class="mx-2 text-gray-300">></span>
-            <span class="text-gray-700 font-medium">Registration</span>
-        </nav>
-        @if(!$isNocUser)
-        <button onclick="openModal()" class="mt-3 md:mt-0 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold flex items-center gap-2 shadow-md shadow-blue-200/50 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg">
-            <i class="fa-solid fa-user-plus"></i> Registrasi Baru
-        </button>
-        @endif
+    {{-- Top Navy Blue Header Banner (Sesuai Tema Sidebar FastConnect) --}}
+    <div class="relative rounded-2xl p-4 sm:p-5 shadow-md border border-blue-500/20 mb-6"
+         style="background: linear-gradient(135deg, #1e3a5f 0%, #0f2647 50%, #162d4a 100%); box-shadow: 0 4px 24px rgba(59,130,246,0.16), inset 0 1px 0 rgba(255,255,255,0.07);">
+        <div class="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
+            <div class="absolute -right-10 -bottom-10 w-48 h-48 rounded-full opacity-15"
+                 style="background: radial-gradient(circle, #60a5fa, transparent 70%);"></div>
+        </div>
+
+        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+                <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-white text-slate-800 shadow-xs">
+                        <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+                        IMS &bull; Registration
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-[#0b1b34]/85 text-blue-200 border border-blue-400/30">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        Pemasangan Baru
+                    </span>
+                </div>
+                <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">Registrasi Pelanggan Baru</h1>
+                <p class="text-xs text-blue-100/90 mt-0.5 max-w-2xl leading-relaxed">
+                    Kelola pengajuan pendaftaran baru, proses aktivasi, serta status instalasi layanan pelanggan.
+                </p>
+            </div>
+
+            @if(!$isNocUser)
+            <div class="flex items-center gap-2">
+                <button onclick="openModal()"
+                        class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 shadow-md shadow-blue-900/30 border border-blue-400/20 transition-all duration-200 hover:-translate-y-0.5">
+                    <i class="fa-solid fa-user-plus text-xs"></i>
+                    <span>Registrasi Baru</span>
+                </button>
+            </div>
+            @endif
+        </div>
     </div>
 
     {{-- Alert Sukses --}}
