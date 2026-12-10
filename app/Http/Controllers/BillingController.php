@@ -305,9 +305,9 @@ class BillingController extends Controller
                     'user_update'     => $uName,
                 ]);
 
-            // 1b. Pastikan default metode pembayaran adalah Manual Transfer (2) dan tidak memakai 'CASH' sebagai no_rekening
+            // 1b. Pastikan seluruh metode pembayaran memakai Manual Transfer (2) dan tidak memakai 'CASH' sebagai no_rekening
             DB::table('trx_billing_layanan')
-                ->where('payment_type', '1')
+                ->where('payment_type', '!=', '2')
                 ->where(function ($q) {
                     $q->where('hide', '0')->orWhereNull('hide');
                 })
@@ -316,7 +316,6 @@ class BillingController extends Controller
                 ]);
 
             DB::table('trx_billing_layanan')
-                ->where('payment_type', '!=', '3')
                 ->where('no_rekening', 'CASH')
                 ->where(function ($q) {
                     $q->where('hide', '0')->orWhereNull('hide');

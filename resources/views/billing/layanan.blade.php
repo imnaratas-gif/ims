@@ -2,7 +2,7 @@
 
 @section('content')
 @php
-    $hasAdvancedFilter = request()->filled('wilayah') || request()->filled('status_user') || request()->filled('metode_bayar') || request()->filled('bank');
+    $hasAdvancedFilter = request()->filled('wilayah') || request()->filled('status_user') || request()->filled('bank');
     $currentPerPage = (int) request('per_page', 10);
 @endphp
 
@@ -233,7 +233,7 @@
 
             {{-- Row 2: Collapsible Advanced Filters --}}
             <div id="advancedFiltersBox" class="{{ $hasAdvancedFilter ? '' : 'hidden' }} pt-2.5 border-t border-slate-100">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <div>
                         <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">Wilayah / Kota</label>
                         <select name="wilayah" onchange="this.form.submit()" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-lg px-2.5 py-2 focus:bg-white focus:border-blue-500 outline-none transition">
@@ -250,18 +250,6 @@
                             <option value="">Semua Status User</option>
                             <option value="aktif" {{ in_array(request('status_user'), ['aktif', '20', '23']) ? 'selected' : '' }}>User Aktif</option>
                             <option value="suspend" {{ in_array(request('status_user'), ['suspend', '21']) ? 'selected' : '' }}>User Suspend</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">Metode Bayar</label>
-                        <select name="metode_bayar" onchange="this.form.submit()" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-lg px-2.5 py-2 focus:bg-white focus:border-blue-500 outline-none transition">
-                            <option value="">Semua Metode Bayar</option>
-                            @foreach($metodeBayarList as $mb)
-                                <option value="{{ $mb->payment_type }}" {{ request('metode_bayar') == $mb->payment_type ? 'selected' : '' }}>
-                                    {{ $mb->desc_payment_type }}
-                                </option>
-                            @endforeach
                         </select>
                     </div>
 
@@ -284,7 +272,7 @@
                 <button type="button" onclick="toggleAdvancedFilters()"
                         class="text-[11px] font-semibold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1.5 cursor-pointer">
                     <i id="advancedFiltersIcon" class="fa-solid fa-chevron-down text-[10px] transition-transform {{ $hasAdvancedFilter ? 'rotate-180' : '' }}"></i>
-                    <span id="advancedFiltersLabel">{{ $hasAdvancedFilter ? 'Sembunyikan Filter Lanjutan' : 'Tampilkan Filter Lanjutan (Wilayah, Status User, Metode, Bank)' }}</span>
+                    <span id="advancedFiltersLabel">{{ $hasAdvancedFilter ? 'Sembunyikan Filter Lanjutan' : 'Tampilkan Filter Lanjutan (Wilayah, Status User, Bank)' }}</span>
                 </button>
 
                 <div class="flex items-center gap-2">
@@ -495,30 +483,15 @@
                             <td class="py-3 px-2.5 align-top whitespace-nowrap">
                                 <div class="space-y-1.5">
                                     <div class="flex items-center gap-1.5 flex-wrap">
-                                        @if($isTransfer)
-                                            @php
-                                                $bankBadgeLabel = (strtoupper(trim($row->nama_bank ?? '')) !== '' && strtoupper(trim($row->nama_bank ?? '')) !== 'CASH')
-                                                    ? $row->nama_bank
-                                                    : $paymentName;
-                                            @endphp
-                                            <button type="button" onclick="openChangePaymentModal('{{ $row->kode_billing_layanan }}', '{{ $row->payment_type }}', '{{ $row->no_rekening ?? '' }}', 'layanan')"
-                                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-bold cursor-pointer transition" title="Klik untuk ubah metode bayar">
-                                                <i class="fa-solid fa-building-columns text-[9px]"></i>
-                                                <span>{{ $bankBadgeLabel }}</span>
-                                            </button>
-                                        @elseif($isCash)
-                                            <button type="button" onclick="openChangePaymentModal('{{ $row->kode_billing_layanan }}', '{{ $row->payment_type }}', '{{ $row->no_rekening ?? '' }}', 'layanan')"
-                                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[10px] font-bold cursor-pointer transition" title="Klik untuk ubah metode bayar">
-                                                <i class="fa-solid fa-money-bill-wave text-[9px]"></i>
-                                                <span>{{ $paymentName }}</span>
-                                            </button>
-                                        @else
-                                            <button type="button" onclick="openChangePaymentModal('{{ $row->kode_billing_layanan }}', '{{ $row->payment_type }}', '{{ $row->no_rekening ?? '' }}', 'layanan')"
-                                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-bold cursor-pointer transition" title="Klik untuk ubah metode bayar">
-                                                <i class="fa-solid fa-credit-card text-[9px]"></i>
-                                                <span>{{ $paymentName }}</span>
-                                            </button>
-                                        @endif
+                                        @php
+                                            $bankBadgeLabel = (strtoupper(trim($row->nama_bank ?? '')) !== '' && strtoupper(trim($row->nama_bank ?? '')) !== 'CASH')
+                                                ? $row->nama_bank
+                                                : 'Manual Transfer';
+                                        @endphp
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                                            <i class="fa-solid fa-building-columns text-[9px]"></i>
+                                            <span>{{ $bankBadgeLabel }}</span>
+                                        </span>
                                     </div>
 
                                     {{-- Notification Badges --}}
@@ -571,14 +544,8 @@
                                         </form>
                                     @endif
 
-                                    {{-- Tier 2: Compact Icon Buttons (Metode, Detail, Adjust, Hapus) --}}
+                                    {{-- Tier 2: Compact Icon Buttons (Detail, Adjust, Hapus) --}}
                                     <div class="flex items-center justify-center gap-1 w-full">
-                                        <button type="button" onclick="openChangePaymentModal('{{ $row->kode_billing_layanan }}', '{{ $row->payment_type }}', '{{ $row->no_rekening ?? '' }}', 'layanan')"
-                                                title="Ubah Metode Pembayaran"
-                                                class="h-6 flex-1 inline-flex items-center justify-center rounded-md bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-200 transition cursor-pointer">
-                                            <i class="fa-solid fa-repeat text-[10px]"></i>
-                                        </button>
-
                                         <button type="button" onclick="openDetailModal('{{ $row->kode_billing_layanan }}')"
                                                 title="Lihat Detail Tagihan"
                                                 class="h-6 flex-1 inline-flex items-center justify-center rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer">
@@ -875,59 +842,7 @@
     </div>
 </div>
 
-{{-- 3. MODAL CHANGE PAYMENT METHOD & BANK --}}
-<div id="changePaymentModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-2xl shadow-2xl border border-gray-100 max-w-md w-full p-6 relative space-y-4">
-        <form method="POST" action="{{ route('billing.update-payment-type') }}" id="changePaymentForm" class="space-y-4">
-            @csrf
-            <input type="hidden" name="billing_type" id="modalBillingType" value="layanan">
-            <input type="hidden" name="kode_billing" id="modalKodeBilling" value="">
-
-            <div class="flex items-center justify-between border-b border-gray-100 pb-3">
-                <h3 class="text-sm font-bold text-gray-800 flex items-center gap-2">
-                    <i class="fa-solid fa-credit-card text-blue-600"></i>
-                    <span>Ubah Metode Bayar &amp; Bank</span>
-                </h3>
-                <button type="button" onclick="closeChangePaymentModal()" class="text-gray-400 hover:text-gray-600 cursor-pointer">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-            </div>
-
-            <div class="space-y-1.5">
-                <label class="block text-xs font-semibold text-gray-700">Metode Pembayaran:</label>
-                <div class="flex flex-col gap-2 text-xs font-semibold text-gray-600 bg-gray-50 p-3 rounded-xl border border-gray-200">
-                    @foreach($metodeBayarList as $mb)
-                        <label class="flex items-center gap-2 cursor-pointer">
-                            <input type="radio" name="payment_type" value="{{ $mb->payment_type }}" class="payRadio text-blue-600 focus:ring-blue-500">
-                            <span>{{ $mb->desc_payment_type }}</span>
-                        </label>
-                    @endforeach
-                </div>
-            </div>
-
-            <div class="space-y-1.5">
-                <label class="block text-xs font-semibold text-gray-700">Bank / Rekening Tujuan:</label>
-                <select name="no_rekening" id="modalNoRekening" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-medium text-gray-700 focus:bg-white focus:border-blue-500 outline-none transition-all">
-                    <option value="">-- Tanpa Bank Khusus / Default --</option>
-                    @foreach($bankList as $bk)
-                        <option value="{{ $bk->no_rekening }}">{{ $bk->nama_bank }} ({{ $bk->no_rekening }})</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
-                <button type="button" onclick="closeChangePaymentModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 transition cursor-pointer">
-                    Batal
-                </button>
-                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-900 hover:bg-blue-950 transition cursor-pointer inline-flex items-center gap-1.5">
-                    <i class="fa-solid fa-floppy-disk text-xs"></i> Update Payment
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
-
-{{-- 5. MODAL ADJUST / PENYESUAIAN INVOICE LAYANAN --}}
+{{-- 3. MODAL ADJUST / PENYESUAIAN INVOICE LAYANAN --}}
 <div id="adjustModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-gray-100 max-w-md w-full p-6 relative space-y-4">
         <form method="POST" action="{{ route('billing.layanan.adjust') }}" id="adjustForm" class="space-y-4">
@@ -1003,7 +918,7 @@
         const isHidden = box.classList.toggle('hidden');
         icon.classList.toggle('rotate-180', !isHidden);
         label.textContent = isHidden
-            ? 'Tampilkan Filter Lanjutan (Wilayah, Status User, Metode, Bank)'
+            ? 'Tampilkan Filter Lanjutan (Wilayah, Status User, Bank)'
             : 'Sembunyikan Filter Lanjutan';
     }
 
@@ -1133,28 +1048,7 @@
         document.getElementById('detailInvoiceModal').classList.add('hidden');
     }
 
-    // Change Payment & Adjust Modals
-    function openChangePaymentModal(kodeBilling, currentType, currentRekening, billingType) {
-        document.getElementById('modalKodeBilling').value = kodeBilling;
-        document.getElementById('modalBillingType').value = billingType || 'layanan';
-        const radios = document.querySelectorAll('#changePaymentForm input[name="payment_type"]');
-        let matchFound = false;
-        radios.forEach(r => {
-            if (String(r.value) === String(currentType)) {
-                r.checked = true;
-                matchFound = true;
-            } else {
-                r.checked = false;
-            }
-        });
-        if (!matchFound && radios.length > 0) radios[0].checked = true;
-        const bankSelect = document.getElementById('modalNoRekening');
-        if (bankSelect) bankSelect.value = currentRekening || '';
-        document.getElementById('changePaymentModal').classList.remove('hidden');
-    }
-    function closeChangePaymentModal() {
-        document.getElementById('changePaymentModal').classList.add('hidden');
-    }
+    // Adjust Modal
 
     function openAdjustModal(kodeBilling, namaPelanggan, totalLayanan, potongan, descPotongan, note) {
         document.getElementById('adjustHiddenKodeBilling').value = kodeBilling;
