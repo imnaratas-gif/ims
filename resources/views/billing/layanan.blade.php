@@ -215,16 +215,16 @@
 
         {{-- Table --}}
         <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
+            <table class="w-full min-w-[1100px] text-left border-collapse">
                 <thead>
-                    <tr class="bg-gray-50/70 border-b border-gray-100 text-[11px] font-bold text-gray-500 uppercase tracking-wider">
-                        <th class="py-3.5 px-5">Billing Info</th>
-                        <th class="py-3.5 px-4">Billing Date & File</th>
-                        <th class="py-3.5 px-4">Periode</th>
-                        <th class="py-3.5 px-4">Amount</th>
-                        <th class="py-3.5 px-4">Billing State</th>
-                        <th class="py-3.5 px-4">Payment Method & Bank</th>
-                        <th class="py-3.5 px-5 text-right">Action</th>
+                    <tr class="bg-gray-50/70 border-b border-gray-100 text-[10.5px] font-bold text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                        <th class="py-3 px-5 w-[220px]">Billing Info</th>
+                        <th class="py-3 px-4 w-[210px]">Tanggal & File</th>
+                        <th class="py-3 px-4">Periode</th>
+                        <th class="py-3 px-4 text-right">Amount</th>
+                        <th class="py-3 px-4">Status</th>
+                        <th class="py-3 px-4">Pembayaran</th>
+                        <th class="py-3 px-5 text-right">Action</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 text-xs">
@@ -236,73 +236,91 @@
                             $payMap = ['1' => 'Midtrans', '2' => 'Manual Transfer', '3' => 'Cash To Collector'];
                             $paymentName = $row->desc_payment_type ?: ($payMap[(string)$row->payment_type] ?? 'Midtrans');
                         @endphp
-                        <tr class="hover:bg-blue-50/30 transition-colors">
-                            
+                        @php
+                            $isSuspendUser = str_starts_with(strtoupper($row->desc_registrasi ?? ''), 'SUSPEND');
+                            $kotaPasang = strtoupper($row->nama_kota_pasang ?: 'BANDUNG');
+                            $namaPel = strtoupper($row->nama_pelanggan ?: ($row->nama_penduduk ?: 'PELANGGAN'));
+                        @endphp
+                        <tr class="hover:bg-blue-50/30 transition-colors align-top">
+
                             {{-- 1. Billing Info --}}
                             <td class="py-4 px-5">
-                                <p class="font-mono font-bold text-gray-800 text-[13px]">
+                                <p class="font-mono font-bold text-gray-900 text-[13px] whitespace-nowrap">
                                     INV-{{ $row->nomor_internet ?: $row->kode_billing_layanan }}
                                 </p>
-                                <p class="font-semibold text-gray-700 mt-0.5">
-                                    <span class="underline decoration-gray-300">{{ $row->nomor_internet }}</span> / {{ strtoupper($row->nama_pelanggan ?: ($row->nama_penduduk ?: 'PELANGGAN')) }} {{ $jkStr }}
+                                <p class="font-semibold text-gray-700 mt-1 leading-snug">
+                                    {{ $namaPel }} <span class="text-gray-400 font-medium">{{ $jkStr }}</span>
                                 </p>
-                                <p class="text-[11px] text-gray-400 font-medium tracking-wide mt-0.5">
-                                    {{ strtoupper($row->nama_kategori_bandwith ?: 'LOCALLOOP') }} {{ $row->nominal_bandwith ? $row->nominal_bandwith.' Mbps' : '' }}
-                                </p>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                    <span class="font-mono text-[10.5px] text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">{{ $row->nomor_internet }}</span>
+                                    <span class="text-[10px] font-semibold text-blue-700 bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded whitespace-nowrap">
+                                        {{ strtoupper($row->nama_kategori_bandwith ?: 'LOCALLOOP') }}{{ $row->nominal_bandwith ? ' · '.$row->nominal_bandwith.' Mbps' : '' }}
+                                    </span>
+                                </div>
                             </td>
 
-                            {{-- 2. Billing Date & File --}}
+                            {{-- 2. Tanggal & File --}}
                             <td class="py-4 px-4 text-gray-600">
-                                @if($row->payment_publish)
-                                    <p class="font-medium text-gray-700">{{ \Carbon\Carbon::parse($row->payment_publish)->format('Y-m-d H:i:s') }}</p>
-                                @else
-                                    <p class="text-gray-500 font-medium">Billing Belum diPublish</p>
-                                @endif
-
-                                @if($row->expiry)
-                                    <p class="text-[11px] text-gray-400 mt-0.5">Jatuh Tempo : {{ \Carbon\Carbon::parse($row->expiry)->format('Y-m-d H:i:s') }}</p>
-                                @endif
-
-                                @if($row->invoice_file)
-                                    <a href="{{ route('billing.layanan.pdf', $row->kode_billing_layanan) }}" target="_blank" class="text-[11px] text-blue-600 hover:underline font-medium block mt-1 inline-flex items-center gap-1" title="Lihat / Download PDF Invoice">
-                                        <i class="fa-solid fa-file-pdf text-rose-500 text-[11px]"></i>
-                                        {{ $row->invoice_file }}
-                                    </a>
-                                @endif
+                                <div class="space-y-1 text-[11px]">
+                                    <div class="flex items-center gap-1.5 whitespace-nowrap">
+                                        <i class="fa-regular fa-calendar text-gray-400 w-3"></i>
+                                        @if($row->payment_publish)
+                                            <span class="font-medium text-gray-700">{{ \Carbon\Carbon::parse($row->payment_publish)->format('d M Y, H:i') }}</span>
+                                        @else
+                                            <span class="text-gray-400 italic">Belum dipublish</span>
+                                        @endif
+                                    </div>
+                                    @if($row->expiry)
+                                        <div class="flex items-center gap-1.5 whitespace-nowrap">
+                                            <i class="fa-regular fa-clock text-amber-500 w-3"></i>
+                                            <span class="text-gray-500">Jatuh tempo <span class="font-semibold text-gray-700">{{ \Carbon\Carbon::parse($row->expiry)->format('d M Y') }}</span></span>
+                                        </div>
+                                    @endif
+                                    @if($row->invoice_file)
+                                        <a href="{{ route('billing.layanan.pdf', $row->kode_billing_layanan) }}" target="_blank" class="inline-flex items-center gap-1.5 mt-0.5 px-2 py-1 rounded-md bg-rose-50 border border-rose-100 text-rose-600 hover:bg-rose-100 font-semibold transition-colors max-w-[190px]" title="{{ $row->invoice_file }}">
+                                            <i class="fa-solid fa-file-pdf"></i>
+                                            <span class="truncate">Invoice PDF</span>
+                                        </a>
+                                    @endif
+                                </div>
                             </td>
 
                             {{-- 3. Periode --}}
-                            <td class="py-4 px-4 font-semibold text-gray-700 whitespace-nowrap">
-                                {{ $row->periode_tagihan ?: ($row->bulan_tagihan . ' ' . $row->tahun_tagihan) }}
+                            <td class="py-4 px-4 whitespace-nowrap">
+                                <span class="inline-block px-2 py-1 rounded-md bg-gray-100 text-gray-700 font-semibold text-[11px]">
+                                    {{ $row->periode_tagihan ?: ($row->bulan_tagihan . ' ' . $row->tahun_tagihan) }}
+                                </span>
                             </td>
 
                             {{-- 4. Amount --}}
-                            <td class="py-4 px-4 font-bold text-gray-800 tabular-nums whitespace-nowrap">
-                                Rp {{ $grossAmount }}
-                                <i class="fa-solid fa-lock text-[10px] text-gray-400 ml-1"></i>
+                            <td class="py-4 px-4 text-right whitespace-nowrap">
+                                <p class="font-bold text-gray-900 tabular-nums text-[13px]">Rp {{ $grossAmount }}</p>
+                                <p class="text-[10px] text-gray-400 mt-0.5"><i class="fa-solid fa-lock text-[9px] mr-0.5"></i> Locked</p>
                             </td>
 
-                            {{-- 5. Billing State --}}
+                            {{-- 5. Status --}}
                             <td class="py-4 px-4 whitespace-nowrap">
-                                <p class="text-[11px] font-semibold text-gray-700">
-                                    {{ str_starts_with(strtoupper($row->desc_registrasi ?? ''), 'SUSPEND') ? 'User Suspend' : 'User Aktif' }} {{ strtoupper($row->nama_kota_pasang ?: 'BANDUNG') }}
-                                </p>
-                                @if($row->status_bill_lay == '15')
-                                    <div class="mt-1">
-                                        <span class="inline-block px-2.5 py-1 rounded-lg text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200 shadow-2xs">
-                                            (KD15) Paid<br><span class="text-[9px] uppercase font-semibold text-purple-900">{{ $row->no_rekening ?: ($row->nama_bank ?: 'CASH') }}</span>
+                                <div class="space-y-1.5">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border {{ $isSuspendUser ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200' }}">
+                                        <span class="w-1.5 h-1.5 rounded-full {{ $isSuspendUser ? 'bg-amber-500' : 'bg-emerald-500' }}"></span>
+                                        {{ $isSuspendUser ? 'User Suspend' : 'User Aktif' }}
+                                    </span>
+                                    <p class="text-[10px] text-gray-400 flex items-center gap-1"><i class="fa-solid fa-location-dot text-[9px]"></i> {{ $kotaPasang }}</p>
+                                    @if($row->status_bill_lay == '15')
+                                        <span class="inline-flex flex-col px-2 py-1 rounded-lg text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                                            <span><i class="fa-solid fa-circle-check mr-0.5"></i> (15) Paid</span>
+                                            <span class="text-[9px] uppercase font-semibold text-purple-500">{{ $row->no_rekening ?: ($row->nama_bank ?: 'CASH') }}</span>
                                         </span>
-                                    </div>
-                                @elseif($row->status_bill_lay == '16')
-                                    <div class="mt-1 space-y-0.5">
-                                        <p class="text-[10px] font-semibold text-rose-500">({{ $row->status_bill_lay }}) Cancel Billing</p>
-                                        <span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-100 text-rose-700 uppercase">TEMPORARY DELETE</span>
-                                    </div>
-                                @else
-                                    <p class="text-[10px] font-semibold text-blue-500 mt-0.5">
-                                        ({{ $row->status_bill_lay ?: 'KD13' }}) {{ $descState }}
-                                    </p>
-                                @endif
+                                    @elseif($row->status_bill_lay == '16')
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                            <i class="fa-solid fa-ban text-[9px]"></i> (16) Cancel · Temp Delete
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                                            <i class="fa-solid fa-paper-plane text-[9px]"></i> ({{ $row->status_bill_lay ?: '13' }}) {{ $descState }}
+                                        </span>
+                                    @endif
+                                </div>
                             </td>
 
                             {{-- 6. Payment Method & Bank --}}
@@ -313,24 +331,24 @@
                                     if ($row->payment_type == '2') $btnBg = 'bg-blue-600 hover:bg-blue-700';
                                     if ($row->payment_type == '3') $btnBg = 'bg-purple-600 hover:bg-purple-700';
                                 @endphp
-                                <div class="space-y-1">
-                                    <button type="button" onclick="openChangePaymentModal('{{ $row->kode_billing_layanan }}', '{{ $row->payment_type }}', '{{ $row->no_rekening ?? '' }}', 'layanan')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold {{ $btnBg }} text-white shadow-sm transition-colors cursor-pointer">
-                                        <i class="fa-solid fa-paper-plane text-[10px]"></i>
-                                        {{ $paymentName }}
-                                    </button>
-                                    @if(!empty($row->nama_bank) || !empty($row->no_rekening))
-                                        <p class="text-[10px] font-semibold text-slate-600 flex items-center gap-1">
-                                            <i class="fa-solid fa-building-columns text-[9px] text-blue-500"></i>
-                                            {{ $row->nama_bank ?: $row->no_rekening }}
-                                        </p>
-                                    @endif
-                                    <div class="space-y-0.5 text-[10px] font-semibold text-rose-500">
-                                        <div class="flex items-center gap-2">
-                                            <a href="#" class="hover:underline flex items-center gap-0.5"><i class="fa-solid fa-paper-plane"></i> Send</a>
-                                            <a href="#" class="hover:underline flex items-center gap-0.5"><i class="fa-brands fa-whatsapp"></i> Send</a>
-                                        </div>
+                                <div class="space-y-1.5">
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" onclick="openChangePaymentModal('{{ $row->kode_billing_layanan }}', '{{ $row->payment_type }}', '{{ $row->no_rekening ?? '' }}', 'layanan')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold {{ $btnBg }} text-white shadow-sm transition-colors cursor-pointer" title="Ubah metode pembayaran">
+                                            <i class="fa-solid fa-credit-card text-[10px]"></i>
+                                            {{ $paymentName }}
+                                        </button>
+                                        @if(!empty($row->nama_bank) || !empty($row->no_rekening))
+                                            <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 bg-slate-100 px-1.5 py-1 rounded-md">
+                                                <i class="fa-solid fa-building-columns text-[9px] text-slate-400"></i>
+                                                {{ $row->nama_bank ?: $row->no_rekening }}
+                                            </span>
+                                        @endif
+                                    </div>
+                                    <div class="flex items-center gap-1">
+                                        <a href="#" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold text-sky-600 hover:bg-sky-50" title="Kirim via Email"><i class="fa-solid fa-envelope"></i> Email</a>
+                                        <a href="#" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold text-emerald-600 hover:bg-emerald-50" title="Kirim via WhatsApp"><i class="fa-brands fa-whatsapp"></i> WA</a>
                                         @if($row->payment_type == '1' || str_contains(strtolower($row->desc_payment_type ?? ''), 'midtrans'))
-                                            <a href="#" class="text-blue-500 hover:underline block">Check Link Payment</a>
+                                            <a href="#" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold text-indigo-600 hover:bg-indigo-50" title="Check Link Payment"><i class="fa-solid fa-link"></i> Link</a>
                                         @endif
                                     </div>
                                 </div>
