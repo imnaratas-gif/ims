@@ -94,7 +94,7 @@
     </div>
 
     {{-- 3 KPI Financial Metric Cards (Compact) --}}
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+    <div id="kpiCardsContainer" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         {{-- 1. Publish Billing --}}
         <a href="{{ route('billing.layanan', array_merge(request()->except('page', 'status_bayar'), ['status_bayar' => '13'])) }}"
            class="py-2 px-3.5 rounded-xl bg-blue-50/70 border border-blue-200 shadow-xs group hover:border-blue-400 transition flex items-center justify-between gap-3">
@@ -1471,7 +1471,7 @@
         return String(str ?? '').replace(/['"\\]/g, '');
     }
 
-    // Simpan posisi scroll & kode invoice sebelum Approve / Rollback / Adjust
+    // Simpan posisi scroll & kode invoice sebelum Adjust, dan AJAX tanpa reload untuk Approve / Rollback
     function saveScrollFocus(kode) {
         try {
             sessionStorage.setItem('billingScrollY', String(window.scrollY || window.pageYOffset || 0));
@@ -1479,12 +1479,100 @@
         } catch (e) {}
     }
 
-    document.getElementById('payConfirmForm')?.addEventListener('submit', function () {
-        saveScrollFocus(document.getElementById('payKodeBillingInput')?.value || '');
-    });
-    document.getElementById('rollbackForm')?.addEventListener('submit', function () {
-        saveScrollFocus(document.getElementById('rbKodeInput')?.value || '');
-    });
+    async function refreshRowAndKpiInPlace(kode) {
+        try {
+            const resp = await fetch(window.location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            const html = await resp.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+
+            const newKpi = doc.getElementById('kpiCardsContainer');
+            const oldKpi = document.getElementById('kpiCardsContainer');
+            if (newKpi && oldKpi) {
+                oldKpi.innerHTML = newKpi.innerHTML;
+            }
+
+            if (kode) {
+                const newRow = Array.from(doc.querySelectorAll('tr[data-kode]')).find(el => el.getAttribute('data-kode') === kode);
+                const oldRow = Array.from(document.querySelectorAll('tr[data-kode]')).find(el => el.getAttribute('data-kode') === kode);
+                if (newRow && oldRow) {
+                    oldRow.innerHTML = newRow.innerHTML;
+                    oldRow.classList.add('bg-emerald-50/80');
+                    setTimeout(() => oldRow.classList.remove('bg-emerald-50/80'), 2000);
+                }
+            }
+        } catch (e) {
+            window.location.reload();
+        }
+    }
+
+    function handleAjaxActionForm(formEl, closeModalFn, getKodeFn) {
+        if (!formEl) return;
+        formEl.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const submitBtn = formEl.querySelector('button[type="submit"]');
+            const origHtml = submitBtn ? submitBtn.innerHTML : '';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memproses...';
+            }
+
+            const kode = getKodeFn();
+            try {
+                const res = await fetch(formEl.action, {
+                    method: 'POST',
+                    body: new FormData(formEl),
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    throw new Error(data.message || 'Terjadi kesalahan saat memproses data.');
+                }
+
+                closeModalFn();
+                await refreshRowAndKpiInPlace(kode);
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil',
+                    text: data.message,
+                    timer: 2600,
+                    showConfirmButton: false,
+                    timerProgressBar: true,
+                    heightAuto: false,
+                    returnFocus: false
+                });
+            } catch (err) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal',
+                    text: err.message || 'Gagal memproses permintaan.',
+                    confirmButtonColor: '#e11d48',
+                    heightAuto: false,
+                    returnFocus: false
+                });
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = origHtml;
+                }
+            }
+        });
+    }
+
+    handleAjaxActionForm(
+        document.getElementById('payConfirmForm'),
+        closePayModal,
+        () => document.getElementById('payKodeBillingInput')?.value || ''
+    );
+    handleAjaxActionForm(
+        document.getElementById('rollbackForm'),
+        closeRollbackModal,
+        () => document.getElementById('rbKodeInput')?.value || ''
+    );
+
     document.getElementById('adjustForm')?.addEventListener('submit', function () {
         saveScrollFocus(document.getElementById('adjustHiddenKodeBilling')?.value || '');
     });

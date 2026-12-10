@@ -1017,6 +1017,9 @@ class BillingController extends Controller
 
         $bill = DB::table('trx_billing_layanan')->where('kode_billing_layanan', $kode_billing)->first();
         if (!$bill) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => 'Data invoice tidak ditemukan.'], 404);
+            }
             return back()->with('error', 'Data invoice tidak ditemukan.');
         }
 
@@ -1090,7 +1093,12 @@ class BillingController extends Controller
             }
         } catch (\Throwable $e) {}
 
-        return back()->with('success', "Pembayaran invoice {$kode_billing} berhasil diverifikasi (Status: Paid).");
+        $msg = "Pembayaran invoice {$kode_billing} berhasil diverifikasi (Status: Paid).";
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => $msg, 'kode_billing' => $kode_billing]);
+        }
+
+        return back()->with('success', $msg);
     }
 
     /**
@@ -1127,7 +1135,12 @@ class BillingController extends Controller
             }
         } catch (\Throwable $e) {}
 
-        return back()->with('success', "Invoice {$kode_billing} berhasil di-rollback ke status Publish Billing.");
+        $msg = "Invoice {$kode_billing} berhasil di-rollback ke status Publish Billing.";
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => $msg, 'kode_billing' => $kode_billing]);
+        }
+
+        return back()->with('success', $msg);
     }
 
     /**
