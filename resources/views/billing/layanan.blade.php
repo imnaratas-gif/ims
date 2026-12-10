@@ -496,10 +496,15 @@
                                 <div class="space-y-1.5">
                                     <div class="flex items-center gap-1.5 flex-wrap">
                                         @if($isTransfer)
+                                            @php
+                                                $bankBadgeLabel = (strtoupper(trim($row->nama_bank ?? '')) !== '' && strtoupper(trim($row->nama_bank ?? '')) !== 'CASH')
+                                                    ? $row->nama_bank
+                                                    : $paymentName;
+                                            @endphp
                                             <button type="button" onclick="openChangePaymentModal('{{ $row->kode_billing_layanan }}', '{{ $row->payment_type }}', '{{ $row->no_rekening ?? '' }}', 'layanan')"
                                                     class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-bold cursor-pointer transition" title="Klik untuk ubah metode bayar">
                                                 <i class="fa-solid fa-building-columns text-[9px]"></i>
-                                                <span>{{ $row->nama_bank ?: $paymentName }}</span>
+                                                <span>{{ $bankBadgeLabel }}</span>
                                             </button>
                                         @elseif($isCash)
                                             <button type="button" onclick="openChangePaymentModal('{{ $row->kode_billing_layanan }}', '{{ $row->payment_type }}', '{{ $row->no_rekening ?? '' }}', 'layanan')"
@@ -696,9 +701,14 @@
                     </div>
 
                     {{-- Payment & Notif Strip --}}
+                    @php
+                        $mobBankLabel = ($isTransfer && strtoupper(trim($row->nama_bank ?? '')) !== '' && strtoupper(trim($row->nama_bank ?? '')) !== 'CASH')
+                            ? $row->nama_bank
+                            : $paymentName;
+                    @endphp
                     <div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-100">
                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold {{ $isTransfer ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($isCash ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-indigo-50 text-indigo-700 border border-indigo-200') }}">
-                            {{ $row->nama_bank ?: $paymentName }}
+                            {{ $mobBankLabel }}
                         </span>
                         <div class="flex items-center gap-1 text-[10px]">
                             <span class="px-2 py-0.5 rounded font-medium {{ ($row->notif_wa ?? 0) > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-200/70 text-slate-500' }}">

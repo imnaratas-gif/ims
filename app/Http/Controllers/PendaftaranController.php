@@ -977,7 +977,7 @@ class PendaftaranController extends Controller
                 'denda'                => '0',
                 'invoice_file'         => $invoiceFile,
                 'payment_type'         => '2', // Manual Transfer
-                'no_rekening'          => 'CASH',
+                'no_rekening'          => null,
                 'payment_publish'      => $nowBill,
                 'expiry'               => $expiryBill,
                 'date_create'          => $nowBill,

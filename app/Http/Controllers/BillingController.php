@@ -305,6 +305,26 @@ class BillingController extends Controller
                     'user_update'     => $uName,
                 ]);
 
+            // 1b. Pastikan default metode pembayaran adalah Manual Transfer (2) dan tidak memakai 'CASH' sebagai no_rekening
+            DB::table('trx_billing_layanan')
+                ->where('payment_type', '1')
+                ->where(function ($q) {
+                    $q->where('hide', '0')->orWhereNull('hide');
+                })
+                ->update([
+                    'payment_type' => '2',
+                ]);
+
+            DB::table('trx_billing_layanan')
+                ->where('payment_type', '!=', '3')
+                ->where('no_rekening', 'CASH')
+                ->where(function ($q) {
+                    $q->where('hide', '0')->orWhereNull('hide');
+                })
+                ->update([
+                    'no_rekening' => null,
+                ]);
+
             // 2. Pindahkan semua draft di trx_billing_registrasi (status 11) langsung ke trx_billing_layanan berstatus Publish Billing (13)
             $draftRegs = DB::table('view_billing_reg')
                 ->where('status_bill_reg', '11')
@@ -372,7 +392,7 @@ class BillingController extends Controller
                         'denda'                => '0',
                         'invoice_file'         => $invoiceFile,
                         'payment_type'         => $payType,
-                        'no_rekening'          => $billReg->no_rekening ?: 'CASH',
+                        'no_rekening'          => ($billReg->no_rekening && strtoupper($billReg->no_rekening) !== 'CASH') ? $billReg->no_rekening : null,
                         'payment_publish'      => $now,
                         'expiry'               => $expiry,
                         'date_create'          => $now,
@@ -720,7 +740,7 @@ class BillingController extends Controller
                 'denda'                => '0',
                 'invoice_file'         => $invoiceFile,
                 'payment_type'         => '2',
-                'no_rekening'          => 'CASH',
+                'no_rekening'          => null,
                 'payment_publish'      => ($autoPublish === 'yes') ? $now : null,
                 'expiry'               => $expiry,
                 'date_create'          => $now,
