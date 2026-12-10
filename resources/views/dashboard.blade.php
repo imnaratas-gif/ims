@@ -17,10 +17,39 @@
         ];
     @endphp
 
-    {{-- Page Header --}}
-    <div class="mb-6">
-        <h1 class="text-xl font-bold text-gray-800">Dashboard</h1>
-        <p class="text-sm text-gray-400 mt-0.5">Selamat datang kembali 👋 Berikut ringkasan bulan ini.</p>
+    {{-- Top Navy Blue Header Banner (Sesuai Tema Sidebar FastConnect) --}}
+    <div class="relative rounded-2xl p-4 sm:p-5 shadow-md border border-blue-500/20 mb-6"
+         style="background: linear-gradient(135deg, #1e3a5f 0%, #0f2647 50%, #162d4a 100%); box-shadow: 0 4px 24px rgba(59,130,246,0.16), inset 0 1px 0 rgba(255,255,255,0.07);">
+        <div class="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
+            <div class="absolute -right-10 -bottom-10 w-48 h-48 rounded-full opacity-15"
+                 style="background: radial-gradient(circle, #60a5fa, transparent 70%);"></div>
+        </div>
+
+        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+                <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-white text-slate-800 shadow-xs">
+                        <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+                        IMS &bull; Dashboard
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-[#0b1b34]/85 text-blue-200 border border-blue-400/30">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        Ringkasan Operasional
+                    </span>
+                </div>
+                <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">Dashboard</h1>
+                <p class="text-xs text-blue-100/90 mt-0.5 max-w-2xl leading-relaxed">
+                    Selamat datang kembali 👋 Berikut ringkasan bulan ini.
+                </p>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <span class="px-3 py-1.5 rounded-xl bg-white/10 text-blue-100 text-xs font-semibold inline-flex items-center gap-1.5 border border-white/15">
+                    <i class="fa-regular fa-calendar text-blue-300 text-xs"></i>
+                    <span>{{ now()->translatedFormat('F Y') }}</span>
+                </span>
+            </div>
+        </div>
     </div>
 
     {{-- Metric Cards --}}
