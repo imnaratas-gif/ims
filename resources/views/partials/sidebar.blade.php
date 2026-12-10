@@ -199,57 +199,27 @@
         </div>
         @endif
 
-        {{-- Billing dropdown (Hanya untuk Finance) --}}
+        {{-- Billing Layanan langsung tanpa dropdown (Hanya untuk Finance) --}}
         @if ($isFinance)
         @php
             $isBilling = str_starts_with($currentRoute, 'billing');
-            $billingItems = [
-                ['route' => 'billing.layanan', 'label' => 'Invoice Layanan'],
-            ];
         @endphp
         <div class="relative group w-full mb-1">
-            <button class="dropdown-toggle sidebar-nav-item w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-150
-                           {{ $isBilling ? 'sidebar-active-item' : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
-                <span class="flex items-center gap-3">
-                    <span class="icon-wrapper w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 transition-all
-                                 {{ $isBilling ? 'bg-white/20' : 'bg-white/5 group-hover:bg-white/10' }}">
-                        <i class="fa-solid fa-coins text-[13px] {{ $isBilling ? 'text-white' : 'text-gray-400 group-hover:text-white' }}"></i>
-                    </span>
-                    <span class="sidebar-hide-collapsed">Billing</span>
+            <a href="{{ route('billing.layanan') }}"
+               class="sidebar-nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-150 w-full
+                      {{ $isBilling
+                         ? 'sidebar-active-item'
+                         : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
+                <span class="icon-wrapper w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 transition-all
+                             {{ $isBilling ? 'bg-white/20' : 'bg-white/5 group-hover:bg-white/10' }}">
+                    <i class="fa-solid fa-coins text-[13px] {{ $isBilling ? 'text-white' : 'text-gray-400 group-hover:text-white' }}"></i>
                 </span>
-                <i class="fa-solid fa-chevron-down dd-chevron text-[9px] transition-transform duration-200 sidebar-hide-collapsed {{ $isBilling ? 'text-white/70' : 'text-gray-500' }}"></i>
-            </button>
+                <span class="truncate sidebar-hide-collapsed">Billing Layanan</span>
+            </a>
 
-            {{-- Expanded accordion submenu --}}
-            <ul class="dropdown-menu w-full mt-0.5 ml-3 pl-3 border-l border-white/10 space-y-0.5 sidebar-hide-collapsed {{ $isBilling ? 'open' : '' }}">
-                @foreach ($billingItems as $bItem)
-                    @php $bActive = $currentRoute === $bItem['route']; @endphp
-                    <li>
-                        <a href="{{ route($bItem['route']) }}"
-                           class="{{ $bActive ? 'dd-active text-blue-300 bg-white/5 font-semibold' : 'text-gray-400 hover:text-white hover:bg-white/5' }} flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-all">
-                            <span class="w-1.5 h-1.5 rounded-full flex-shrink-0 {{ $bActive ? 'bg-blue-400' : 'bg-gray-600' }}"></span>
-                            {{ $bItem['label'] }}
-                        </a>
-                    </li>
-                @endforeach
-            </ul>
-
-            {{-- Collapsed Flyout Menu --}}
-            <div class="sidebar-flyout">
-                <div class="px-2.5 py-1.5 border-b border-white/10 mb-1 text-[11px] font-bold text-gray-300 uppercase tracking-wider">
-                    Billing
-                </div>
-                <div class="space-y-0.5">
-                    @foreach ($billingItems as $bItem)
-                        @php $bActive = $currentRoute === $bItem['route']; @endphp
-                        <a href="{{ route($bItem['route']) }}"
-                           class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all
-                                  {{ $bActive ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-white/10 hover:text-white' }}">
-                            <span class="w-1.5 h-1.5 rounded-full {{ $bActive ? 'bg-white' : 'bg-blue-400' }}"></span>
-                            {{ $bItem['label'] }}
-                        </a>
-                    @endforeach
-                </div>
+            {{-- Tooltip for collapsed mode --}}
+            <div class="sidebar-tooltip">
+                Billing Layanan
             </div>
         </div>
         @endif
