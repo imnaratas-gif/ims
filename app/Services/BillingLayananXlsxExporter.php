@@ -166,7 +166,7 @@ class BillingLayananXlsxExporter
         }
         $xml .= '</row>';
 
-        $payMap = ['1' => 'Midtrans', '2' => 'Manual Transfer', '3' => 'Cash To Collector'];
+        $payMap = ['1' => 'Manual Transfer', '2' => 'Manual Transfer', '3' => 'Cash To Collector'];
         $currentRow = 10;
 
         if ($rowCount > 0) {
@@ -181,7 +181,10 @@ class BillingLayananXlsxExporter
                 $statusDesc = $inv->desc_bill_lay ?: ($statusCode === '15' ? 'Paid' : ($statusCode === '14' ? 'Waiting Payment' : ($statusCode === '13' ? 'Publish Billing' : 'Draft')));
                 $statusStyle = ($statusCode === '15') ? 21 : $sCenter;
 
-                $paymentName = $inv->desc_payment_type ?: ($payMap[(string)($inv->payment_type ?? '')] ?? 'Midtrans');
+                $rawPayDesc = (string)($inv->desc_payment_type ?? '');
+                $paymentName = ($rawPayDesc !== '' && stripos($rawPayDesc, 'midtrans') === false)
+                    ? $rawPayDesc
+                    : ($payMap[(string)($inv->payment_type ?? '')] ?? 'Manual Transfer');
                 $bw = !empty($inv->nominal_bandwith) ? ($inv->nominal_bandwith . ' Mbps') : '-';
                 $periode = $inv->periode_tagihan ?: (($inv->bulan_tagihan ?? '') . '/' . ($inv->tahun_tagihan ?? ''));
 

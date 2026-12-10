@@ -84,7 +84,13 @@ class BillingController extends Controller
         // Filter Master Data Dropdowns
         $layananList     = DB::table('m_bandwith_kategori')->pluck('nama_kategori_bandwith')->filter()->unique();
         $statusBayarList = DB::table('m_status_bill_reg')->get();
-        $metodeBayarList = DB::table('m_payment_type')->where('hide', '0')->orWhereNull('hide')->get();
+        $metodeBayarList = DB::table('m_payment_type')
+            ->where(function ($q) {
+                $q->where('hide', '0')->orWhereNull('hide');
+            })
+            ->where('payment_type', '!=', '1')
+            ->whereRaw("LOWER(COALESCE(desc_payment_type, '')) NOT LIKE '%midtrans%'")
+            ->get();
         $bankList        = DB::table('m_bank')->get();
         $wilayahList     = DB::table('m_wilayah')->select('nama_kota')->distinct()->whereNotNull('nama_kota')->where('nama_kota', '!=', '')->orderBy('nama_kota')->pluck('nama_kota');
 
@@ -355,7 +361,13 @@ class BillingController extends Controller
         // Dropdowns data
         $layananList     = DB::table('m_bandwith_kategori')->pluck('nama_kategori_bandwith')->filter()->unique();
         $statusBayarList = DB::table('m_status_bill_lay')->get();
-        $metodeBayarList = DB::table('m_payment_type')->where('hide', '0')->orWhereNull('hide')->get();
+        $metodeBayarList = DB::table('m_payment_type')
+            ->where(function ($q) {
+                $q->where('hide', '0')->orWhereNull('hide');
+            })
+            ->where('payment_type', '!=', '1')
+            ->whereRaw("LOWER(COALESCE(desc_payment_type, '')) NOT LIKE '%midtrans%'")
+            ->get();
         $bankList        = DB::table('m_bank')->get();
         $wilayahList     = DB::table('view_billing_layanan')->whereNotNull('nama_kota_pasang')->distinct()->orderBy('nama_kota_pasang')->pluck('nama_kota_pasang');
         $bulanList       = [
@@ -591,7 +603,7 @@ class BillingController extends Controller
                 'status_bill_lay'      => $statusBill,
                 'denda'                => '0',
                 'invoice_file'         => $invoiceFile,
-                'payment_type'         => '1',
+                'payment_type'         => '2',
                 'no_rekening'          => 'CASH',
                 'payment_publish'      => ($autoPublish === 'yes') ? $now : null,
                 'expiry'               => $expiry,

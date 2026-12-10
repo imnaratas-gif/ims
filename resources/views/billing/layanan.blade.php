@@ -365,7 +365,10 @@
                             $namaPel = strtoupper($row->nama_pelanggan ?: ($row->nama_penduduk ?: 'PELANGGAN'));
                             $descState = $row->desc_bill_lay ?: 'Publish Billing';
                             $payMap = ['1' => 'Manual Transfer', '2' => 'Manual Transfer', '3' => 'Cash To Collector'];
-                            $paymentName = $row->desc_payment_type ?: ($payMap[(string)$row->payment_type] ?? 'Manual Transfer');
+                            $rawPayDesc = (string)($row->desc_payment_type ?? '');
+                            $paymentName = ($rawPayDesc !== '' && stripos($rawPayDesc, 'midtrans') === false)
+                                ? $rawPayDesc
+                                : ($payMap[(string)$row->payment_type] ?? 'Manual Transfer');
 
                             $isCash = ($row->payment_type == '3' || str_contains(strtolower($row->desc_payment_type ?? ''), 'collector') || str_contains(strtolower($row->desc_payment_type ?? ''), 'cash'));
                             $isTransfer = !$isCash;
