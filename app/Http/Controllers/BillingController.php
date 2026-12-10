@@ -282,11 +282,127 @@ class BillingController extends Controller
     }
 
     /**
+     * Sinkronisasi otomatis: ubah semua invoice registrasi & layanan yang masih Draft menjadi Publish Billing (13)
+     */
+    private function syncDraftRegistrasiToLayanan(): void
+    {
+        try {
+            $now = now();
+            $expiry = $now->copy()->endOfMonth()->setTime(23, 59, 0);
+            $uName = substr(session('user.username') ?? session('user.nama_karyawan') ?? 'SYSTEM', 0, 20);
+
+            // 1. Ubah semua draft di trx_billing_layanan (status 11/12) langsung menjadi Publish Billing (13)
+            DB::table('trx_billing_layanan')
+                ->whereIn('status_bill_lay', ['11', '12'])
+                ->where(function ($q) {
+                    $q->where('hide', '0')->orWhereNull('hide');
+                })
+                ->update([
+                    'status_bill_lay' => '13',
+                    'payment_publish' => DB::raw('COALESCE(payment_publish, NOW())'),
+                    'expiry'          => DB::raw("COALESCE(expiry, '" . $expiry->format('Y-m-d H:i:s') . "')"),
+                    'date_update'     => $now,
+                    'user_update'     => $uName,
+                ]);
+
+            // 2. Pindahkan semua draft di trx_billing_registrasi (status 11) langsung ke trx_billing_layanan berstatus Publish Billing (13)
+            $draftRegs = DB::table('view_billing_reg')
+                ->where('status_bill_reg', '11')
+                ->where(function ($q) {
+                    $q->where('hide', '0')->orWhereNull('hide');
+                })
+                ->get();
+
+            if ($draftRegs->isEmpty()) {
+                return;
+            }
+
+            $bulanTagihan   = $now->format('m');
+            $tahunTagihan   = $now->format('Y');
+            $periodeTagihan = $now->translatedFormat('M Y');
+
+            foreach ($draftRegs as $billReg) {
+                $payType = ($billReg->payment_type == '1' || empty($billReg->payment_type)) ? '2' : $billReg->payment_type;
+                $totalLayanan = $billReg->harga_bandwith ?: ($billReg->total_reg ?: '200000');
+                $slugNama = strtoupper(Str::slug($billReg->nama_pelanggan ?: ($billReg->nama_penduduk ?: 'PELANGGAN')));
+                $invoiceFile = $slugNama . '-(PERIODE-' . strtoupper($now->format('M-Y')) . ')-' . rand(1000, 9999) . '.pdf';
+
+                $existingLay = DB::table('trx_billing_layanan')
+                    ->where('nomor_internet', $billReg->nomor_internet)
+                    ->where('bulan_tagihan', $bulanTagihan)
+                    ->where('tahun_tagihan', $tahunTagihan)
+                    ->first();
+
+                if ($existingLay) {
+                    if (in_array((string)$existingLay->status_bill_lay, ['11', '12'], true)) {
+                        DB::table('trx_billing_layanan')
+                            ->where('kode_billing_layanan', $existingLay->kode_billing_layanan)
+                            ->update([
+                                'status_bill_lay' => '13',
+                                'payment_publish' => $now,
+                                'expiry'          => $expiry,
+                                'payment_type'    => $payType,
+                                'no_rekening'     => $billReg->no_rekening ?: ($existingLay->no_rekening ?: 'CASH'),
+                                'total_layanan'   => $totalLayanan,
+                                'date_update'     => $now,
+                                'user_update'     => $uName,
+                                'hide'            => '0',
+                            ]);
+                    }
+                } else {
+                    $kodeBillingLayanan = 'INV/' . $billReg->nomor_internet . '/' . $bulanTagihan . '/' . $tahunTagihan;
+
+                    DB::table('trx_billing_layanan')->insert([
+                        'kode_billing_layanan' => $kodeBillingLayanan,
+                        'nomor_internet'       => $billReg->nomor_internet,
+                        'kode_bandwith'        => $billReg->kode_bandwith,
+                        'nominal_bandwith'     => $billReg->nominal_bandwith ?: '10',
+                        'bulan_tagihan'        => $bulanTagihan,
+                        'tahun_tagihan'        => $tahunTagihan,
+                        'periode_tagihan'      => $periodeTagihan,
+                        'potongan'             => '0',
+                        'desc_potongan'        => '-',
+                        'ppn'                  => '0.11',
+                        'tax'                  => '2',
+                        'voucher'              => '-',
+                        'total_layanan'        => $totalLayanan,
+                        'notif_mail'           => '0',
+                        'notif_wa'             => '0',
+                        'status_bill_lay'      => '13',
+                        'denda'                => '0',
+                        'invoice_file'         => $invoiceFile,
+                        'payment_type'         => $payType,
+                        'no_rekening'          => $billReg->no_rekening ?: 'CASH',
+                        'payment_publish'      => $now,
+                        'expiry'               => $expiry,
+                        'date_create'          => $now,
+                        'user_create'          => $uName,
+                        'hide'                 => '0',
+                    ]);
+                }
+
+                DB::table('trx_billing_registrasi')
+                    ->where('kode_billing_registrasi', $billReg->kode_billing_registrasi)
+                    ->update([
+                        'status_bill_reg' => '12',
+                        'payment_publish' => $now,
+                        'expiry'          => $expiry,
+                        'date_update'     => $now,
+                        'user_update'     => $uName,
+                    ]);
+            }
+        } catch (\Throwable $e) {
+            // Abaikan error agar halaman tetap dapat dibuka
+        }
+    }
+
+    /**
      * Halaman Invoice Layanan
      */
     public function layanan(Request $request)
     {
         $this->authorizeFinance();
+        $this->syncDraftRegistrasiToLayanan();
 
         $perPage = (int) $request->input('per_page', 10);
         if (!in_array($perPage, [10, 25, 50, 100], true)) {
