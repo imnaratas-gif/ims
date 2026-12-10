@@ -364,12 +364,11 @@
                             $jkStr = ($row->jenis_kelamin == 1) ? 'L' : (($row->jenis_kelamin == 2) ? 'P' : '-');
                             $namaPel = strtoupper($row->nama_pelanggan ?: ($row->nama_penduduk ?: 'PELANGGAN'));
                             $descState = $row->desc_bill_lay ?: 'Publish Billing';
-                            $payMap = ['1' => 'Midtrans', '2' => 'Manual Transfer', '3' => 'Cash To Collector'];
-                            $paymentName = $row->desc_payment_type ?: ($payMap[(string)$row->payment_type] ?? 'Midtrans');
+                            $payMap = ['1' => 'Manual Transfer', '2' => 'Manual Transfer', '3' => 'Cash To Collector'];
+                            $paymentName = $row->desc_payment_type ?: ($payMap[(string)$row->payment_type] ?? 'Manual Transfer');
 
-                            $isMidtrans = ($row->payment_type == '1' || str_contains(strtolower($row->desc_payment_type ?? ''), 'midtrans'));
                             $isCash = ($row->payment_type == '3' || str_contains(strtolower($row->desc_payment_type ?? ''), 'collector') || str_contains(strtolower($row->desc_payment_type ?? ''), 'cash'));
-                            $isTransfer = !$isMidtrans && !$isCash;
+                            $isTransfer = !$isCash;
                             $isBelumPublish = (empty($row->payment_publish) || in_array((string)$row->status_bill_lay, ['11', '12'], true));
                             $isPaid = ((string)$row->status_bill_lay === '15');
                             $isSuspendUser = str_starts_with(strtoupper($row->desc_registrasi ?? ''), 'SUSPEND');
@@ -379,29 +378,12 @@
                             $dendaNum = (float)($row->denda ?? 0);
                             $paidNum = (float)($row->amount_paid ?? ($isPaid ? $totalTagihanNum : 0));
 
-                            $snapUrl = null;
-                            $isSnapExpired = false;
-                            if (!empty($row->payment_respond_post)) {
-                                $snapData = json_decode($row->payment_respond_post, true);
-                                $snapUrl = $snapData['redirect_url'] ?? null;
-                            }
-                            if (!empty($row->expiry)) {
-                                try {
-                                    $isSnapExpired = \Carbon\Carbon::now()->greaterThan(\Carbon\Carbon::parse($row->expiry));
-                                } catch (\Throwable $e) {}
-                            }
-
                             $cleanHp = preg_replace('/[^0-9]/', '', (string)($row->telp_pelanggan ?? $row->nomor_hp ?? ''));
                             if (str_starts_with($cleanHp, '0')) {
                                 $cleanHp = '62' . substr($cleanHp, 1);
                             }
                             $periodeText = $row->periode_tagihan ?: ($row->bulan_tagihan . ' ' . $row->tahun_tagihan);
-                            $expiryText = $row->expiry ? \Carbon\Carbon::parse($row->expiry)->format('d M Y H:i') : 'Akhir Bulan';
-                            $waText = "Halo Pelanggan Yth. {$namaPel},\nTagihan Internet Periode {$periodeText} sebesar Rp " . number_format($totalTagihanNum, 0, ',', '.') . " telah terbit (No Inv: {$row->kode_billing_layanan}).";
-                            if ($snapUrl) {
-                                $waText .= "\n\nSilakan lakukan pembayaran melalui link berikut:\n{$snapUrl}\n(Berlaku s/d {$expiryText})";
-                            }
-                            $waText .= "\n\nTerima kasih.";
+                            $waText = "Halo Pelanggan Yth. {$namaPel},\nTagihan Internet Periode {$periodeText} sebesar Rp " . number_format($totalTagihanNum, 0, ',', '.') . " telah terbit (No Inv: {$row->kode_billing_layanan}).\n\nTerima kasih.";
                             $waUrl = !empty($cleanHp) ? "https://wa.me/{$cleanHp}?text=" . urlencode($waText) : '';
                         @endphp
                         <tr class="hover:bg-slate-50/80 transition duration-150">
@@ -549,21 +531,6 @@
                                                 <span>{{ $paymentName }}</span>
                                             </button>
                                         @endif
-
-                                        @if($isMidtrans && $snapUrl && !$isSnapExpired)
-                                            <button type="button"
-                                                    onclick="openMidtransModal(this)"
-                                                    data-kode="{{ $row->kode_billing_layanan }}"
-                                                    data-nama="{{ $namaPel }}"
-                                                    data-nominal="{{ $totalTagihanNum }}"
-                                                    data-midtrans-url="{{ $snapUrl }}"
-                                                    data-expiry="{{ $expiryText }}"
-                                                    data-wa-url="{{ $waUrl }}"
-                                                    class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-semibold hover:bg-emerald-100 transition cursor-pointer">
-                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                                <span>Link Aktif</span>
-                                            </button>
-                                        @endif
                                     </div>
 
                                     {{-- Notification Badges + Quick WA --}}
@@ -610,15 +577,6 @@
                                             <button type="submit" class="h-6 w-full inline-flex items-center justify-center gap-1 px-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition cursor-pointer">
                                                 <i class="fa-solid fa-wand-magic-sparkles text-[9px]"></i>
                                                 <span>Publish</span>
-                                            </button>
-                                        </form>
-                                    @elseif($isMidtrans)
-                                        <form method="POST" action="{{ route('billing.layanan.renew-link') }}" onsubmit="return confirm('Perbarui link pembayaran (Renew Link) untuk invoice {{ $row->kode_billing_layanan }}?')" class="m-0">
-                                            @csrf
-                                            <input type="hidden" name="kode_billing" value="{{ $row->kode_billing_layanan }}">
-                                            <button type="submit" class="h-6 w-full inline-flex items-center justify-center gap-1 px-2 rounded-md bg-teal-50 hover:bg-teal-600 text-teal-700 hover:text-white border border-teal-200 text-[10px] font-bold transition cursor-pointer">
-                                                <i class="fa-solid fa-arrows-rotate text-[9px]"></i>
-                                                <span>Renew Link</span>
                                             </button>
                                         </form>
                                     @else
@@ -687,11 +645,10 @@
                     $jkStr = ($row->jenis_kelamin == 1) ? 'L' : (($row->jenis_kelamin == 2) ? 'P' : '-');
                     $namaPel = strtoupper($row->nama_pelanggan ?: ($row->nama_penduduk ?: 'PELANGGAN'));
                     $custInitial = mb_substr($namaPel, 0, 1);
-                    $payMap = ['1' => 'Midtrans', '2' => 'Manual Transfer', '3' => 'Cash To Collector'];
-                    $paymentName = $row->desc_payment_type ?: ($payMap[(string)$row->payment_type] ?? 'Midtrans');
-                    $isMidtrans = ($row->payment_type == '1' || str_contains(strtolower($row->desc_payment_type ?? ''), 'midtrans'));
+                    $payMap = ['1' => 'Manual Transfer', '2' => 'Manual Transfer', '3' => 'Cash To Collector'];
+                    $paymentName = $row->desc_payment_type ?: ($payMap[(string)$row->payment_type] ?? 'Manual Transfer');
                     $isCash = ($row->payment_type == '3' || str_contains(strtolower($row->desc_payment_type ?? ''), 'collector') || str_contains(strtolower($row->desc_payment_type ?? ''), 'cash'));
-                    $isTransfer = !$isMidtrans && !$isCash;
+                    $isTransfer = !$isCash;
                     $isBelumPublish = (empty($row->payment_publish) || in_array((string)$row->status_bill_lay, ['11', '12'], true));
                     $isPaid = ((string)$row->status_bill_lay === '15');
                     $totalTagihanNum = (float)($row->total_layanan ?? 0);
@@ -938,45 +895,7 @@
     </div>
 </div>
 
-{{-- 3. MODAL LINK PEMBAYARAN MIDTRANS & KIRIM WA --}}
-<div id="midtransLinkModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 space-y-4">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                <i class="fa-solid fa-link text-emerald-600"></i>
-                <span>Link Pembayaran Midtrans</span>
-            </h3>
-            <button type="button" onclick="closeMidtransModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer">
-                <i class="fa-solid fa-xmark text-lg"></i>
-            </button>
-        </div>
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1 text-xs">
-            <div><span class="text-slate-500">No. Invoice:</span> <strong id="mtKode" class="font-mono text-slate-800"></strong></div>
-            <div><span class="text-slate-500">Pelanggan:</span> <strong id="mtNama" class="text-slate-800"></strong></div>
-            <div><span class="text-slate-500">Nominal:</span> <strong id="mtNominal" class="text-emerald-700 font-mono"></strong></div>
-            <div><span class="text-slate-500">Berlaku s/d:</span> <span id="mtExpiry" class="text-amber-600 font-semibold"></span></div>
-        </div>
-        <div class="space-y-1.5">
-            <label class="block text-[11px] font-semibold text-slate-600">URL Pembayaran:</label>
-            <div class="flex items-center gap-1.5">
-                <input type="text" id="mtUrlInput" readonly class="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-xs font-mono text-slate-700 outline-none">
-                <button type="button" onclick="copyMidtransUrl()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">
-                    Salin
-                </button>
-            </div>
-        </div>
-        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-            <a id="mtWaBtn" href="#" target="_blank" class="hidden px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5">
-                <i class="fa-brands fa-whatsapp"></i> Kirim WA
-            </a>
-            <a id="mtOpenBtn" href="#" target="_blank" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1.5">
-                <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Link
-            </a>
-        </div>
-    </div>
-</div>
-
-{{-- 4. MODAL CHANGE PAYMENT METHOD & BANK --}}
+{{-- 3. MODAL CHANGE PAYMENT METHOD & BANK --}}
 <div id="changePaymentModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-gray-100 max-w-md w-full p-6 relative space-y-4">
         <form method="POST" action="{{ route('billing.update-payment-type') }}" id="changePaymentForm" class="space-y-4">
@@ -1232,34 +1151,6 @@
     }
     function closeDetailModal() {
         document.getElementById('detailInvoiceModal').classList.add('hidden');
-    }
-
-    // Midtrans Link Modal
-    function openMidtransModal(btn) {
-        const d = btn.dataset;
-        document.getElementById('mtKode').textContent = d.kode || '-';
-        document.getElementById('mtNama').textContent = d.nama || '-';
-        document.getElementById('mtNominal').textContent = 'Rp ' + Number(d.nominal || 0).toLocaleString('id-ID');
-        document.getElementById('mtExpiry').textContent = d.expiry || '-';
-        document.getElementById('mtUrlInput').value = d.midtransUrl || '';
-        document.getElementById('mtOpenBtn').href = d.midtransUrl || '#';
-        const waBtn = document.getElementById('mtWaBtn');
-        if (d.waUrl) {
-            waBtn.href = d.waUrl;
-            waBtn.classList.remove('hidden');
-        } else {
-            waBtn.classList.add('hidden');
-        }
-        document.getElementById('midtransLinkModal').classList.remove('hidden');
-    }
-    function closeMidtransModal() {
-        document.getElementById('midtransLinkModal').classList.add('hidden');
-    }
-    function copyMidtransUrl() {
-        const input = document.getElementById('mtUrlInput');
-        input.select();
-        navigator.clipboard?.writeText(input.value);
-        alert('Link pembayaran berhasil disalin.');
     }
 
     // Change Payment & Adjust Modals
