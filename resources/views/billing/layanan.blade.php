@@ -313,7 +313,7 @@
                         <th class="py-2.5 px-2.5">Periode</th>
                         <th class="py-2.5 px-2.5">Nominal Tagihan</th>
                         <th class="py-2.5 px-2.5">Status &amp; Wilayah</th>
-                        <th class="py-2.5 px-2.5">Metode Bayar &amp; Notif</th>
+                        <th class="py-2.5 px-2.5">Metode Bayar</th>
                         <th class="py-2.5 px-2.5 text-center w-[120px]">Aksi</th>
                     </tr>
                 </thead>
@@ -470,30 +470,18 @@
                                 </div>
                             </td>
 
-                            {{-- 6. Metode Bayar & Notif --}}
+                            {{-- 6. Metode Bayar --}}
                             <td class="py-3 px-2.5 align-top whitespace-nowrap">
-                                <div class="space-y-1.5">
-                                    <div class="flex items-center gap-1.5 flex-wrap">
-                                        @php
-                                            $bankBadgeLabel = (strtoupper(trim($row->nama_bank ?? '')) !== '' && strtoupper(trim($row->nama_bank ?? '')) !== 'CASH')
-                                                ? $row->nama_bank
-                                                : 'Manual Transfer';
-                                        @endphp
-                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
-                                            <i class="fa-solid fa-building-columns text-[9px]"></i>
-                                            <span>{{ $bankBadgeLabel }}</span>
-                                        </span>
-                                    </div>
-
-                                    {{-- Notification Badges --}}
-                                    <div class="inline-flex items-center rounded-md border border-slate-200 overflow-hidden text-[9px] font-bold">
-                                        <span class="px-1.5 py-0.5 {{ ($row->notif_wa ?? 0) > 0 ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-500' }}">
-                                            WA: {{ ($row->notif_wa ?? 0) > 0 ? 'Sent' : 'UnSend' }}
-                                        </span>
-                                        <span class="px-1.5 py-0.5 border-l border-slate-200 {{ ($row->notif_mail ?? 0) > 0 ? 'bg-blue-500 text-white' : 'bg-slate-100 text-slate-500' }}">
-                                            Mail: {{ ($row->notif_mail ?? 0) > 0 ? 'Sent' : 'UnSend' }}
-                                        </span>
-                                    </div>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    @php
+                                        $bankBadgeLabel = (strtoupper(trim($row->nama_bank ?? '')) !== '' && strtoupper(trim($row->nama_bank ?? '')) !== 'CASH')
+                                            ? $row->nama_bank
+                                            : 'Manual Transfer';
+                                    @endphp
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                                        <i class="fa-solid fa-building-columns text-[9px]"></i>
+                                        <span>{{ $bankBadgeLabel }}</span>
+                                    </span>
                                 </div>
                             </td>
 
@@ -656,14 +644,6 @@
                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold {{ $isTransfer ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($isCash ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-indigo-50 text-indigo-700 border border-indigo-200') }}">
                             {{ $mobBankLabel }}
                         </span>
-                        <div class="flex items-center gap-1 text-[10px]">
-                            <span class="px-2 py-0.5 rounded font-medium {{ ($row->notif_wa ?? 0) > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-200/70 text-slate-500' }}">
-                                WA: {{ ($row->notif_wa ?? 0) > 0 ? 'Sent' : 'UnSend' }}
-                            </span>
-                            <span class="px-2 py-0.5 rounded font-medium {{ ($row->notif_mail ?? 0) > 0 ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-slate-200/70 text-slate-500' }}">
-                                Mail: {{ ($row->notif_mail ?? 0) > 0 ? 'Sent' : 'UnSend' }}
-                            </span>
-                        </div>
                     </div>
 
                     {{-- Mobile Actions --}}
