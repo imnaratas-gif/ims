@@ -357,10 +357,6 @@
             <main class="flex-1 overflow-y-auto p-3.5 sm:p-5 md:p-6 min-w-0">
                 @yield('content')
             </main>
-
-            <!-- Footer -->
-            @include('partials.footer')
-
         </div>
     </div>
 
