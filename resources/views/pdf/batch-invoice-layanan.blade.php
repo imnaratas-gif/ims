@@ -258,8 +258,8 @@
 
 @foreach($invoices as $idx => $billing)
     @php
-        $namaPelanggan = $billing->nama_pelanggan ?: ($billing->nama_penduduk ?: 'Pelanggan');
-        $alamatJalan   = $billing->alamat_pasang ?: ($billing->alamat_p ?: ($billing->alamat_ktp ?: '-'));
+        $namaPelanggan = ($billing->nama_pelanggan ?? null) ?: (($billing->nama_penduduk ?? null) ?: 'Pelanggan');
+        $alamatJalan   = ($billing->alamat_pasang ?? null) ?: (($billing->alamat_p ?? null) ?: (($billing->alamat_ktp ?? null) ?: '-'));
 
         $wilayahParts = array_filter([
             !empty($billing->nama_kelurahan_pasang) ? $billing->nama_kelurahan_pasang : null,
@@ -296,18 +296,18 @@
             $nominalPPN = round($subtotal * (float)$billing->ppn);
         }
 
-        $kategoriRaw = trim((string)($billing->nama_kategori_bandwith ?: 'LocalLoop'));
+        $kategoriRaw = trim((string)(($billing->nama_kategori_bandwith ?? null) ?: 'LocalLoop'));
         $kategoriFmt = ucwords(strtolower($kategoriRaw));
         if (strtolower($kategoriRaw) === 'localloop') {
             $kategoriFmt = 'LocalLoop';
         }
         $bwText = !empty($billing->nominal_bandwith) ? ($billing->nominal_bandwith . ' Mbps') : '';
         $namaBarangText = trim($kategoriFmt . ' ' . $bwText) . ' ( Bulan ' . $bulanTahunIndo . ' )';
-        $keteranganItem = $billing->site_lokasi ?: ($billing->note_request ?: ($billing->nama_pop ?: '-'));
+        $keteranganItem = ($billing->site_lokasi ?? null) ?: (($billing->note_request ?? null) ?: (($billing->nama_pop ?? null) ?: '-'));
 
         $rawRek = trim((string)($billing->no_rekening ?? ''));
         $isDefaultBank = ($rawRek === '' || strtoupper($rawRek) === 'CASH');
-        $bankDisplay = $isDefaultBank ? 'Mandiri' : ($billing->nama_bank ?: 'Mandiri');
+        $bankDisplay = $isDefaultBank ? 'Mandiri' : (($billing->nama_bank ?? null) ?: 'Mandiri');
         $rekeningDisplay = $isDefaultBank ? '131-00-5556664-2' : $rawRek;
     @endphp
 
