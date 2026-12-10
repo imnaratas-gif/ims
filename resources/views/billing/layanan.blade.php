@@ -92,21 +92,6 @@
         </div>
     </div>
 
-    {{-- Alerts --}}
-    @if (session('success'))
-        <div class="bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 rounded-xl text-xs flex items-center gap-2.5 shadow-xs">
-            <i class="fa-solid fa-circle-check text-emerald-500 text-sm"></i>
-            <span class="font-medium">{{ session('success') }}</span>
-        </div>
-    @endif
-
-    @if (session('error'))
-        <div class="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-xl text-xs flex items-center gap-2.5 shadow-xs">
-            <i class="fa-solid fa-circle-exclamation text-rose-500 text-sm"></i>
-            <span class="font-medium">{{ session('error') }}</span>
-        </div>
-    @endif
-
     {{-- 3 KPI Financial Metric Cards (Compact) --}}
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         {{-- 1. Publish Billing --}}
@@ -362,7 +347,7 @@
                             $waText = "Halo Pelanggan Yth. {$namaPel},\nTagihan Internet Periode {$periodeText} sebesar Rp " . number_format($totalTagihanNum, 0, ',', '.') . " telah terbit (No Inv: {$row->kode_billing_layanan}).\n\nTerima kasih.";
                             $waUrl = !empty($cleanHp) ? "https://wa.me/{$cleanHp}?text=" . urlencode($waText) : '';
                         @endphp
-                        <tr class="hover:bg-slate-50/80 transition duration-150">
+                        <tr class="hover:bg-slate-50/80 transition duration-150" data-kode="{{ $row->kode_billing_layanan }}">
                             {{-- 1. Billing Info --}}
                             <td class="py-3 px-3 align-top">
                                 <div class="font-bold text-slate-900 font-mono text-[11.5px] tracking-tight whitespace-nowrap">
@@ -1037,7 +1022,7 @@
 {{-- 6. MODAL ROLLBACK PEMBAYARAN --}}
 <div id="rollbackModal" class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
-        <form method="POST" action="{{ route('billing.layanan.rollback') }}">
+        <form method="POST" action="{{ route('billing.layanan.rollback') }}" id="rollbackForm">
             @csrf
             <input type="hidden" name="kode_billing" id="rbKodeInput" value="">
             <div class="p-6 space-y-4">
@@ -1484,5 +1469,71 @@
     function escapeAttr(str) {
         return String(str ?? '').replace(/['"\\]/g, '');
     }
+
+    // Simpan posisi scroll & kode invoice sebelum Approve / Rollback / Adjust
+    function saveScrollFocus(kode) {
+        try {
+            sessionStorage.setItem('billingScrollY', String(window.scrollY || window.pageYOffset || 0));
+            if (kode) sessionStorage.setItem('billingFocusKode', kode);
+        } catch (e) {}
+    }
+
+    document.getElementById('payConfirmForm')?.addEventListener('submit', function () {
+        saveScrollFocus(document.getElementById('payKodeBillingInput')?.value || '');
+    });
+    document.getElementById('rollbackForm')?.addEventListener('submit', function () {
+        saveScrollFocus(document.getElementById('rbKodeInput')?.value || '');
+    });
+    document.getElementById('adjustForm')?.addEventListener('submit', function () {
+        saveScrollFocus(document.getElementById('adjustHiddenKodeBilling')?.value || '');
+    });
+
+    document.addEventListener('DOMContentLoaded', function () {
+        try {
+            const focusKode = sessionStorage.getItem('billingFocusKode');
+            const savedY = sessionStorage.getItem('billingScrollY');
+            if (focusKode) {
+                sessionStorage.removeItem('billingFocusKode');
+                sessionStorage.removeItem('billingScrollY');
+                const rowEl = Array.from(document.querySelectorAll('tr[data-kode]')).find(
+                    el => el.getAttribute('data-kode') === focusKode
+                );
+                if (rowEl) {
+                    rowEl.scrollIntoView({ behavior: 'instant', block: 'center' });
+                    rowEl.classList.add('bg-emerald-50/80');
+                    setTimeout(() => rowEl.classList.remove('bg-emerald-50/80'), 2200);
+                } else if (savedY !== null) {
+                    window.scrollTo(0, parseInt(savedY, 10) || 0);
+                }
+            }
+        } catch (e) {}
+    });
 </script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+@if (session('success'))
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        Swal.fire({
+            icon: 'success',
+            title: 'Berhasil',
+            text: @json(session('success')),
+            timer: 2800,
+            showConfirmButton: false,
+            timerProgressBar: true
+        });
+    });
+</script>
+@endif
+@if (session('error'))
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        Swal.fire({
+            icon: 'error',
+            title: 'Gagal',
+            text: @json(session('error')),
+            confirmButtonColor: '#e11d48'
+        });
+    });
+</script>
+@endif
 @endsection
