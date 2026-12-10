@@ -854,11 +854,11 @@
 </div>
 
 {{-- 4. MODAL PRINT INVOICES (CETAK MASSAL) --}}
-<div id="batchPrintModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+<div id="batchPrintModal" class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4 sm:p-6">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full max-h-[84vh] flex flex-col overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-                <span class="w-8 h-8 rounded-xl bg-cyan-100 text-cyan-600 flex items-center justify-center">
+            <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl bg-cyan-100 text-cyan-600 border border-cyan-200 flex items-center justify-center shrink-0">
                     <i class="fa-solid fa-print text-sm"></i>
                 </span>
                 <div>
@@ -866,45 +866,46 @@
                     <p class="text-[11px] text-slate-500">Pilih periode, centang tagihan yang ingin dicetak, lalu cetak serentak ke PDF.</p>
                 </div>
             </div>
-            <button type="button" onclick="closeBatchPrintModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer">
-                <i class="fa-solid fa-xmark text-lg"></i>
+            <button type="button" onclick="closeBatchPrintModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 flex items-center justify-center transition cursor-pointer">
+                <i class="fa-solid fa-xmark text-base"></i>
             </button>
         </div>
 
-        <div class="p-4 border-b border-slate-100 bg-slate-50/50 grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-            <div>
-                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Bulan</label>
-                <select id="bpBulan" onchange="loadBatchInvoices()" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs outline-none focus:border-cyan-500">
-                    <option value="">Semua Bulan</option>
+        <div class="p-4 border-b border-slate-100 bg-slate-50/50 grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div class="sm:col-span-2">
+                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">Bulan</label>
+                <select id="bpBulan" onchange="loadBatchInvoices()" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-700 outline-none focus:border-cyan-500">
+                    <option value="">Semua</option>
                     @foreach($bulanList as $k => $v)
                         <option value="{{ $k }}">{{ $k }} - {{ $v }}</option>
                     @endforeach
                 </select>
             </div>
-            <div>
-                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tahun</label>
-                <select id="bpTahun" onchange="loadBatchInvoices()" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs outline-none focus:border-cyan-500">
-                    <option value="">Semua Tahun</option>
+            <div class="sm:col-span-2">
+                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">Tahun</label>
+                <select id="bpTahun" onchange="loadBatchInvoices()" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-700 outline-none focus:border-cyan-500">
+                    <option value="">Semua</option>
                     @foreach($tahunList as $t)
                         <option value="{{ $t }}" {{ date('Y') == $t ? 'selected' : '' }}>{{ $t }}</option>
                     @endforeach
                 </select>
             </div>
-            <div>
-                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Status Tagihan</label>
-                <select id="bpStatus" onchange="loadBatchInvoices()" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs outline-none focus:border-cyan-500">
-                    <option value="">Semua Status Belum Lunas</option>
+            <div class="sm:col-span-3">
+                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">Status Tagihan</label>
+                <select id="bpStatus" onchange="loadBatchInvoices()" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-700 outline-none focus:border-cyan-500">
+                    <option value="">Semua Belum Lunas</option>
                     <option value="13">Publish Billing (13)</option>
                     <option value="14">Waiting Payment (14)</option>
                 </select>
             </div>
-            <div>
-                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Cari Pelanggan</label>
+            <div class="sm:col-span-5">
+                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">Cari Pelanggan</label>
                 <div class="flex gap-1.5">
-                    <input type="text" id="bpSearch" onkeydown="if(event.key==='Enter'){event.preventDefault();loadBatchInvoices();}" placeholder="Nama / No Internet / Inv..."
-                           class="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs outline-none focus:border-cyan-500">
-                    <button type="button" onclick="loadBatchInvoices()" class="px-3 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold cursor-pointer">
-                        <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="bpSearch" onkeydown="if(event.key==='Enter'){event.preventDefault();loadBatchInvoices();}" placeholder="Nama / No. Internet / Kode Invoice..."
+                           class="flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-700 outline-none focus:border-cyan-500">
+                    <button type="button" onclick="loadBatchInvoices()" class="px-3.5 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold shrink-0 cursor-pointer inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-magnifying-glass text-[11px]"></i>
+                        <span>Cari</span>
                     </button>
                 </div>
             </div>
@@ -912,16 +913,16 @@
 
         <div class="flex-1 overflow-y-auto">
             <table class="w-full text-left border-collapse text-xs">
-                <thead class="bg-slate-100 border-b border-slate-200 text-[10px] font-bold text-slate-600 uppercase sticky top-0">
+                <thead class="bg-slate-100 border-b border-slate-200 text-[10px] font-bold text-slate-600 uppercase tracking-wider sticky top-0 z-10">
                     <tr>
-                        <th class="py-2.5 px-4 w-10 text-center">
-                            <input type="checkbox" id="bpSelectAll" onchange="toggleBatchSelectAll(this.checked)" class="rounded border-slate-300 text-cyan-600 cursor-pointer">
+                        <th class="py-3 px-4 w-12 text-center">
+                            <input type="checkbox" id="bpSelectAll" onchange="toggleBatchSelectAll(this.checked)" class="rounded border-slate-300 text-cyan-600 w-4 h-4 cursor-pointer">
                         </th>
-                        <th class="py-2.5 px-3">Pelanggan &amp; Invoice</th>
-                        <th class="py-2.5 px-3">No. Internet</th>
-                        <th class="py-2.5 px-3">Periode</th>
-                        <th class="py-2.5 px-3 text-right">Nominal</th>
-                        <th class="py-2.5 px-3 text-center">Status</th>
+                        <th class="py-3 px-3">Pelanggan &amp; Invoice</th>
+                        <th class="py-3 px-3 text-center">No. Internet</th>
+                        <th class="py-3 px-3 text-center">Periode</th>
+                        <th class="py-3 px-3 text-right">Nominal</th>
+                        <th class="py-3 px-4 text-center">Status</th>
                     </tr>
                 </thead>
                 <tbody id="bpTableBody" class="divide-y divide-slate-100">
@@ -1174,11 +1175,13 @@
     let bpSelected = new Set();
 
     function openBatchPrintModal() {
+        document.body.classList.add('has-modal');
         document.getElementById('batchPrintModal').classList.remove('hidden');
         loadBatchInvoices();
     }
     function closeBatchPrintModal() {
         document.getElementById('batchPrintModal').classList.add('hidden');
+        document.body.classList.remove('has-modal');
     }
     function loadBatchInvoices() {
         const bulan = document.getElementById('bpBulan').value;
@@ -1213,17 +1216,17 @@
             const rp = 'Rp ' + Number(inv.total_layanan || 0).toLocaleString('id-ID');
             return `<tr class="hover:bg-slate-50 cursor-pointer ${rowBg}" onclick="toggleBatchRow('${escapeAttr(inv.kode_billing_layanan)}')">
                 <td class="py-2.5 px-4 text-center" onclick="event.stopPropagation()">
-                    <input type="checkbox" ${checked} onchange="toggleBatchRow('${escapeAttr(inv.kode_billing_layanan)}')" class="rounded border-slate-300 text-cyan-600 cursor-pointer">
+                    <input type="checkbox" ${checked} onchange="toggleBatchRow('${escapeAttr(inv.kode_billing_layanan)}')" class="rounded border-slate-300 text-cyan-600 w-4 h-4 cursor-pointer">
                 </td>
                 <td class="py-2.5 px-3">
                     <div class="font-bold text-slate-800">${escapeHtml(inv.nama_pelanggan)}</div>
-                    <div class="font-mono text-[10px] text-slate-500">${escapeHtml(inv.kode_billing_layanan)}</div>
+                    <div class="font-mono text-[10px] text-slate-500 mt-0.5">${escapeHtml(inv.kode_billing_layanan)}</div>
                 </td>
-                <td class="py-2.5 px-3 font-mono text-blue-600 font-semibold">${escapeHtml(inv.nomor_internet)}</td>
-                <td class="py-2.5 px-3">${escapeHtml(inv.periode_tagihan)}</td>
+                <td class="py-2.5 px-3 text-center font-mono text-blue-600 font-semibold">${escapeHtml(inv.nomor_internet)}</td>
+                <td class="py-2.5 px-3 text-center text-slate-600 font-medium">${escapeHtml(inv.periode_tagihan)}</td>
                 <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-800">${rp}</td>
-                <td class="py-2.5 px-3 text-center">
-                    <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-semibold">${escapeHtml(inv.status_desc)}</span>
+                <td class="py-2.5 px-4 text-center">
+                    <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-semibold whitespace-nowrap">${escapeHtml(inv.status_desc)}</span>
                 </td>
             </tr>`;
         }).join('');
