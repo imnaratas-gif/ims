@@ -66,16 +66,38 @@
     </style>
     <script>document.documentElement.classList.add('js');</script>
 
-    <div class="mb-6">
-        <div class="flex items-center gap-2 text-xs text-gray-400 mb-1">
-            <a href="{{ route('dashboard') }}" class="hover:text-blue-500 transition-colors">IMS</a>
-            <i class="fa-solid fa-chevron-right text-[9px]"></i>
-            <span class="text-gray-600 font-medium">Pelanggan</span>
+    {{-- Top Navy Blue Header Banner (Sesuai Tema Sidebar FastConnect) --}}
+    <div class="relative rounded-2xl p-4 sm:p-5 shadow-md border border-blue-500/20 mb-5"
+         style="background: linear-gradient(135deg, #1e3a5f 0%, #0f2647 50%, #162d4a 100%); box-shadow: 0 4px 24px rgba(59,130,246,0.16), inset 0 1px 0 rgba(255,255,255,0.07);">
+        <div class="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
+            <div class="absolute -right-10 -bottom-10 w-48 h-48 rounded-full opacity-15"
+                 style="background: radial-gradient(circle, #60a5fa, transparent 70%);"></div>
         </div>
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+
+        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-                <h1 class="text-xl font-bold text-gray-800">Data Pelanggan</h1>
-                <p class="text-xs text-gray-500">Kelola dan pantau seluruh data pelanggan aktif, suspend, dan terminasi</p>
+                <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-white text-slate-800 shadow-xs">
+                        <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+                        IMS &bull; Pelanggan
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-[#0b1b34]/85 text-blue-200 border border-blue-400/30">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        Customer Database
+                    </span>
+                </div>
+                <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">Data Pelanggan</h1>
+                <p class="text-xs text-blue-100/90 mt-0.5 max-w-2xl leading-relaxed">
+                    Kelola dan pantau seluruh data pelanggan aktif, suspend, terminasi, dan gagal pasang.
+                </p>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <a href="{{ route('pendaftaran.export', request()->query()) }}"
+                   class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-md shadow-emerald-900/20 border border-emerald-400/20 transition">
+                    <i class="fa-solid fa-file-excel text-xs"></i>
+                    <span>Export Excel</span>
+                </a>
             </div>
         </div>
     </div>
@@ -106,8 +128,8 @@
         </div>
     @endif
 
-    <!-- Status Selection Tabs (Aktif, Suspend, Terminasi, Gagal Pasang, Semua) -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
+    <!-- Status Selection Tabs (Compact) -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 mb-5">
         @php
             $currentSec = request('section', request('status', ''));
         @endphp
@@ -115,155 +137,121 @@
         <!-- Tab 1: Semua Pelanggan -->
         @php $isAll = empty($currentSec) || $currentSec === 'semua'; @endphp
         <a href="{{ route('pelanggan', array_merge(request()->except('page', 'section', 'status'), ['section' => 'semua'])) }}"
-           class="flex items-center justify-between p-4 rounded-2xl border transition-all duration-200 group {{ $isAll ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 scale-[1.01]' : 'bg-white text-gray-700 border-gray-100 hover:border-blue-300 hover:shadow-sm' }}">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl flex items-center justify-center text-sm {{ $isAll ? 'bg-white/20 text-white' : 'bg-blue-50 text-blue-600 group-hover:scale-105' }} transition-transform">
-                    <i class="fa-solid fa-users"></i>
-                </div>
-                <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider {{ $isAll ? 'text-blue-100' : 'text-gray-500' }}">Semua Pelanggan</p>
-                    <p class="text-lg font-bold leading-none mt-0.5">{{ number_format($statusCounts['semua'] ?? 0) }}</p>
-                </div>
+           class="flex items-center justify-between gap-2.5 py-2 px-3.5 rounded-xl border transition-all duration-200 group {{ $isAll ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300' }}">
+            <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider truncate {{ $isAll ? 'text-blue-100' : 'text-slate-500' }}">Semua Pelanggan</p>
+                <p class="text-base font-extrabold leading-tight mt-0.5 tabular-nums">{{ number_format($statusCounts['semua'] ?? 0) }}</p>
             </div>
-            @if($isAll)
-                <span class="text-[10px] bg-white/20 px-2 py-0.5 rounded-md font-bold text-white uppercase tracking-wider">Dipilih</span>
-            @endif
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center text-xs shrink-0 {{ $isAll ? 'bg-white/20 text-white' : 'bg-blue-50 text-blue-600' }}">
+                <i class="fa-solid fa-users"></i>
+            </div>
         </a>
 
         <!-- Tab 2: Pelanggan Aktif -->
         @php $isAktif = $currentSec === 'aktif'; @endphp
         <a href="{{ route('pelanggan', array_merge(request()->except('page', 'section', 'status'), ['section' => 'aktif'])) }}"
-           class="flex items-center justify-between p-4 rounded-2xl border transition-all duration-200 group {{ $isAktif ? 'bg-emerald-600 text-white border-emerald-600 shadow-md shadow-emerald-500/20 scale-[1.01]' : 'bg-white text-gray-700 border-gray-100 hover:border-emerald-300 hover:shadow-sm' }}">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl flex items-center justify-center text-sm {{ $isAktif ? 'bg-white/20 text-white' : 'bg-emerald-50 text-emerald-600 group-hover:scale-105' }} transition-transform">
-                    <i class="fa-solid fa-circle-check"></i>
-                </div>
-                <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider {{ $isAktif ? 'text-emerald-100' : 'text-gray-500' }}">Pelanggan Aktif</p>
-                    <p class="text-lg font-bold leading-none mt-0.5">{{ number_format($statusCounts['aktif'] ?? 0) }}</p>
-                </div>
+           class="flex items-center justify-between gap-2.5 py-2 px-3.5 rounded-xl border transition-all duration-200 group {{ $isAktif ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-300' }}">
+            <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider truncate {{ $isAktif ? 'text-emerald-100' : 'text-slate-500' }}">Pelanggan Aktif</p>
+                <p class="text-base font-extrabold leading-tight mt-0.5 tabular-nums">{{ number_format($statusCounts['aktif'] ?? 0) }}</p>
             </div>
-            @if($isAktif)
-                <span class="text-[10px] bg-white/20 px-2 py-0.5 rounded-md font-bold text-white uppercase tracking-wider">Dipilih</span>
-            @endif
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center text-xs shrink-0 {{ $isAktif ? 'bg-white/20 text-white' : 'bg-emerald-50 text-emerald-600' }}">
+                <i class="fa-solid fa-circle-check"></i>
+            </div>
         </a>
 
         <!-- Tab 3: Pelanggan Suspend -->
         @php $isSuspend = $currentSec === 'suspend'; @endphp
         <a href="{{ route('pelanggan', array_merge(request()->except('page', 'section', 'status'), ['section' => 'suspend'])) }}"
-           class="flex items-center justify-between p-4 rounded-2xl border transition-all duration-200 group {{ $isSuspend ? 'bg-amber-500 text-white border-amber-500 shadow-md shadow-amber-500/20 scale-[1.01]' : 'bg-white text-gray-700 border-gray-100 hover:border-amber-300 hover:shadow-sm' }}">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl flex items-center justify-center text-sm {{ $isSuspend ? 'bg-white/20 text-white' : 'bg-amber-50 text-amber-600 group-hover:scale-105' }} transition-transform">
-                    <i class="fa-solid fa-circle-pause"></i>
-                </div>
-                <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider {{ $isSuspend ? 'text-amber-100' : 'text-gray-500' }}">Pelanggan Suspend</p>
-                    <p class="text-lg font-bold leading-none mt-0.5">{{ number_format($statusCounts['suspend'] ?? 0) }}</p>
-                </div>
+           class="flex items-center justify-between gap-2.5 py-2 px-3.5 rounded-xl border transition-all duration-200 group {{ $isSuspend ? 'bg-amber-500 text-white border-amber-500 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:border-amber-300' }}">
+            <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider truncate {{ $isSuspend ? 'text-amber-100' : 'text-slate-500' }}">Pelanggan Suspend</p>
+                <p class="text-base font-extrabold leading-tight mt-0.5 tabular-nums">{{ number_format($statusCounts['suspend'] ?? 0) }}</p>
             </div>
-            @if($isSuspend)
-                <span class="text-[10px] bg-white/20 px-2 py-0.5 rounded-md font-bold text-white uppercase tracking-wider">Dipilih</span>
-            @endif
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center text-xs shrink-0 {{ $isSuspend ? 'bg-white/20 text-white' : 'bg-amber-50 text-amber-600' }}">
+                <i class="fa-solid fa-circle-pause"></i>
+            </div>
         </a>
 
         <!-- Tab 4: Pelanggan Terminasi -->
         @php $isTerminasi = $currentSec === 'terminasi'; @endphp
         <a href="{{ route('pelanggan', array_merge(request()->except('page', 'section', 'status'), ['section' => 'terminasi'])) }}"
-           class="flex items-center justify-between p-4 rounded-2xl border transition-all duration-200 group {{ $isTerminasi ? 'bg-rose-600 text-white border-rose-600 shadow-md shadow-rose-500/20 scale-[1.01]' : 'bg-white text-gray-700 border-gray-100 hover:border-rose-300 hover:shadow-sm' }}">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl flex items-center justify-center text-sm {{ $isTerminasi ? 'bg-white/20 text-white' : 'bg-rose-50 text-rose-600 group-hover:scale-105' }} transition-transform">
-                    <i class="fa-solid fa-circle-xmark"></i>
-                </div>
-                <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider {{ $isTerminasi ? 'text-rose-100' : 'text-gray-500' }}">Pelanggan Terminasi</p>
-                    <p class="text-lg font-bold leading-none mt-0.5">{{ number_format($statusCounts['terminasi'] ?? 0) }}</p>
-                </div>
+           class="flex items-center justify-between gap-2.5 py-2 px-3.5 rounded-xl border transition-all duration-200 group {{ $isTerminasi ? 'bg-rose-600 text-white border-rose-600 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:border-rose-300' }}">
+            <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider truncate {{ $isTerminasi ? 'text-rose-100' : 'text-slate-500' }}">Terminasi</p>
+                <p class="text-base font-extrabold leading-tight mt-0.5 tabular-nums">{{ number_format($statusCounts['terminasi'] ?? 0) }}</p>
             </div>
-            @if($isTerminasi)
-                <span class="text-[10px] bg-white/20 px-2 py-0.5 rounded-md font-bold text-white uppercase tracking-wider">Dipilih</span>
-            @endif
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center text-xs shrink-0 {{ $isTerminasi ? 'bg-white/20 text-white' : 'bg-rose-50 text-rose-600' }}">
+                <i class="fa-solid fa-circle-xmark"></i>
+            </div>
         </a>
 
         <!-- Tab 5: Pelanggan Gagal Pasang -->
         @php $isGagal = $currentSec === 'gagal' || $currentSec === 'batal'; @endphp
         <a href="{{ route('pelanggan', array_merge(request()->except('page', 'section', 'status'), ['section' => 'gagal'])) }}"
-           class="flex items-center justify-between p-4 rounded-2xl border transition-all duration-200 group {{ $isGagal ? 'bg-slate-700 text-white border-slate-700 shadow-md shadow-slate-700/20 scale-[1.01]' : 'bg-white text-gray-700 border-gray-100 hover:border-slate-400 hover:shadow-sm' }}">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl flex items-center justify-center text-sm {{ $isGagal ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700 group-hover:scale-105' }} transition-transform">
-                    <i class="fa-solid fa-ban"></i>
-                </div>
-                <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider {{ $isGagal ? 'text-slate-200' : 'text-gray-500' }}">Gagal Pasang</p>
-                    <p class="text-lg font-bold leading-none mt-0.5">{{ number_format($statusCounts['gagal'] ?? 0) }}</p>
-                </div>
+           class="flex items-center justify-between gap-2.5 py-2 px-3.5 rounded-xl border transition-all duration-200 group {{ $isGagal ? 'bg-slate-700 text-white border-slate-700 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400' }}">
+            <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider truncate {{ $isGagal ? 'text-slate-200' : 'text-slate-500' }}">Gagal Pasang</p>
+                <p class="text-base font-extrabold leading-tight mt-0.5 tabular-nums">{{ number_format($statusCounts['gagal'] ?? 0) }}</p>
             </div>
-            @if($isGagal)
-                <span class="text-[10px] bg-white/20 px-2 py-0.5 rounded-md font-bold text-white uppercase tracking-wider">Dipilih</span>
-            @endif
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center text-xs shrink-0 {{ $isGagal ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600' }}">
+                <i class="fa-solid fa-ban"></i>
+            </div>
         </a>
     </div>
 
     <div>
     <div>
-        <!-- Filter Bar Top (Matching Exact Layout) -->
-        <form id="filterPelangganForm" method="GET" action="{{ route('pelanggan') }}" class="bg-white rounded-2xl border border-gray-100 p-5 shadow-xs mb-8 space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
-                <!-- Row 1: Status Pelanggan, Search Nama, Wilayah, Alamat, Cari, Reset & Export -->
-                <div class="lg:col-span-3">
-                    <select name="section" onchange="this.form.submit()" class="w-full bg-white border border-gray-200 focus:border-blue-500 text-gray-700 py-2 px-3 text-xs font-semibold uppercase rounded-lg outline-none cursor-pointer">
-                        <option value="" {{ empty(request('section')) || request('section') === 'semua' ? 'selected' : '' }}>SEMUA STATUS PELANGGAN</option>
-                        <option value="aktif" {{ request('section') === 'aktif' ? 'selected' : '' }}>PELANGGAN AKTIF</option>
-                        <option value="suspend" {{ request('section') === 'suspend' ? 'selected' : '' }}>PELANGGAN SUSPEND</option>
-                        <option value="terminasi" {{ request('section') === 'terminasi' ? 'selected' : '' }}>PELANGGAN TERMINASI</option>
-                        <option value="gagal" {{ request('section') === 'gagal' ? 'selected' : '' }}>PELANGGAN GAGAL PASANG</option>
-                    </select>
-                </div>
-
-                <div class="lg:col-span-3">
+        <!-- Filter Bar (Clean 4-Col Grid) -->
+        <form id="filterPelangganForm" method="GET" action="{{ route('pelanggan') }}" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs mb-6 space-y-3">
+            {{-- Row 1 --}}
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">Pencarian Nama / No. Layanan</label>
                     <div class="relative">
-                        <input type="text" name="search" id="inputSearchPelanggan" value="{{ request('search') }}" placeholder="SEMUA NAMA / NOMOR LAYANAN" class="w-full bg-white border border-gray-200 focus:border-blue-500 text-gray-700 py-2 pl-3 pr-8 text-xs font-semibold uppercase rounded-lg outline-none placeholder-gray-400">
-                        <button type="submit" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-blue-600 cursor-pointer" title="Cari Nama/Nomor">
-                            <i class="fa-solid fa-magnifying-glass text-[11px]"></i>
-                        </button>
+                        <input type="text" name="search" id="inputSearchPelanggan" value="{{ request('search') }}" placeholder="Cari nama atau no. layanan..."
+                               class="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-slate-800 py-2 pl-8 pr-3 text-xs rounded-lg outline-none">
+                        <i class="fa-solid fa-magnifying-glass text-slate-400 text-[11px] absolute left-2.5 top-1/2 -translate-y-1/2"></i>
                     </div>
                 </div>
 
-                <div class="lg:col-span-2">
-                    <select name="wilayah" onchange="this.form.submit()" class="w-full bg-white border border-gray-200 focus:border-blue-500 text-gray-700 py-2 px-3 text-xs font-semibold uppercase rounded-lg outline-none cursor-pointer">
-                        <option value="">SEMUA WILAYAH</option>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">Alamat Pemasangan</label>
+                    <div class="relative">
+                        <input type="text" name="alamat" id="inputAlamatPelanggan" value="{{ request('alamat') }}" placeholder="Cari alamat..."
+                               class="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-slate-800 py-2 pl-8 pr-3 text-xs rounded-lg outline-none">
+                        <i class="fa-solid fa-location-dot text-slate-400 text-[11px] absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">Status Pelanggan</label>
+                    <select name="section" onchange="this.form.submit()" class="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-slate-800 py-2 px-2.5 text-xs rounded-lg outline-none cursor-pointer">
+                        <option value="" {{ empty(request('section')) || request('section') === 'semua' ? 'selected' : '' }}>Semua Status Pelanggan</option>
+                        <option value="aktif" {{ request('section') === 'aktif' ? 'selected' : '' }}>Pelanggan Aktif</option>
+                        <option value="suspend" {{ request('section') === 'suspend' ? 'selected' : '' }}>Pelanggan Suspend</option>
+                        <option value="terminasi" {{ request('section') === 'terminasi' ? 'selected' : '' }}>Pelanggan Terminasi</option>
+                        <option value="gagal" {{ request('section') === 'gagal' ? 'selected' : '' }}>Pelanggan Gagal Pasang</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">Wilayah / Kota</label>
+                    <select name="wilayah" onchange="this.form.submit()" class="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-slate-800 py-2 px-2.5 text-xs rounded-lg outline-none cursor-pointer">
+                        <option value="">Semua Wilayah</option>
                         @foreach($wilayahList as $w)
                             <option value="{{ $w }}" {{ request('wilayah') == $w ? 'selected' : '' }}>{{ strtoupper($w) }}</option>
                         @endforeach
                     </select>
                 </div>
-
-                <div class="lg:col-span-2">
-                    <div class="relative">
-                        <input type="text" name="alamat" id="inputAlamatPelanggan" value="{{ request('alamat') }}" placeholder="SEMUA ALAMAT" class="w-full bg-white border border-gray-200 focus:border-blue-500 text-gray-700 py-2 pl-3 pr-8 text-xs font-semibold uppercase rounded-lg outline-none placeholder-gray-400">
-                        <button type="submit" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-blue-600 cursor-pointer" title="Cari Alamat">
-                            <i class="fa-solid fa-magnifying-glass text-[11px]"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="lg:col-span-2 flex items-center justify-end gap-1.5">
-                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-2 rounded-lg text-xs font-bold transition-all shadow-xs flex items-center gap-1 flex-1 justify-center cursor-pointer">
-                        <i class="fa-solid fa-magnifying-glass text-[10px]"></i> Cari
-                    </button>
-                    <a href="{{ route('pelanggan') }}" class="bg-rose-400 hover:bg-rose-500 text-white px-2.5 py-2 rounded-lg text-xs font-bold transition-all shadow-xs flex items-center gap-1 flex-1 justify-center">
-                        <i class="fa-solid fa-rotate-left text-[10px]"></i> Reset
-                    </a>
-                    <a href="{{ route('pendaftaran.export', request()->query()) }}" class="bg-amber-400 hover:bg-amber-500 text-white px-2.5 py-2 rounded-lg text-xs font-bold transition-all shadow-xs flex items-center gap-1 flex-1 justify-center">
-                        <i class="fa-solid fa-file-excel text-[10px]"></i> Export
-                    </a>
-                </div>
             </div>
 
-            <!-- Row 2: Bulan, Tahun, Media Akses, Group Layanan -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {{-- Row 2 --}}
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                 <div>
-                    <select name="bulan" onchange="this.form.submit()" class="w-full bg-white border border-gray-200 focus:border-blue-500 text-gray-700 py-2 px-3 text-xs font-semibold uppercase rounded-lg outline-none cursor-pointer">
-                        <option value="">SEMUA BULAN AKTIF</option>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">Bulan Aktif</label>
+                    <select name="bulan" onchange="this.form.submit()" class="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-slate-800 py-2 px-2.5 text-xs rounded-lg outline-none cursor-pointer">
+                        <option value="">Semua Bulan Aktif</option>
                         @foreach(range(1, 12) as $m)
                             <option value="{{ sprintf('%02d', $m) }}" {{ request('bulan') == sprintf('%02d', $m) ? 'selected' : '' }}>
                                 {{ DateTime::createFromFormat('!m', $m)->format('F') }}
@@ -273,8 +261,9 @@
                 </div>
 
                 <div>
-                    <select name="tahun" onchange="this.form.submit()" class="w-full bg-white border border-gray-200 focus:border-blue-500 text-gray-700 py-2 px-3 text-xs font-semibold uppercase rounded-lg outline-none cursor-pointer">
-                        <option value="">SEMUA TAHUN</option>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">Tahun</label>
+                    <select name="tahun" onchange="this.form.submit()" class="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-slate-800 py-2 px-2.5 text-xs rounded-lg outline-none cursor-pointer">
+                        <option value="">Semua Tahun</option>
                         @foreach(range(date('Y'), date('Y') - 5) as $y)
                             <option value="{{ $y }}" {{ request('tahun') == $y ? 'selected' : '' }}>{{ $y }}</option>
                         @endforeach
@@ -282,8 +271,9 @@
                 </div>
 
                 <div>
-                    <select name="media_akses" onchange="this.form.submit()" class="w-full bg-white border border-gray-200 focus:border-blue-500 text-gray-700 py-2 px-3 text-xs font-semibold uppercase rounded-lg outline-none cursor-pointer">
-                        <option value="">SEMUA MEDIA AKSES</option>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">Media Akses</label>
+                    <select name="media_akses" onchange="this.form.submit()" class="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-slate-800 py-2 px-2.5 text-xs rounded-lg outline-none cursor-pointer">
+                        <option value="">Semua Media Akses</option>
                         @foreach($mediaAksesList ?? [] as $ma)
                             <option value="{{ $ma }}" {{ request('media_akses') == $ma ? 'selected' : '' }}>{{ strtoupper($ma) }}</option>
                         @endforeach
@@ -291,13 +281,24 @@
                 </div>
 
                 <div>
-                    <select name="group_layanan" onchange="this.form.submit()" class="w-full bg-white border border-gray-200 focus:border-blue-500 text-gray-700 py-2 px-3 text-xs font-semibold uppercase rounded-lg outline-none cursor-pointer">
-                        <option value="">-- Semua Group Layanan --</option>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">Group Layanan</label>
+                    <select name="group_layanan" onchange="this.form.submit()" class="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-slate-800 py-2 px-2.5 text-xs rounded-lg outline-none cursor-pointer">
+                        <option value="">Semua Group Layanan</option>
                         @foreach($groupLayananList ?? [] as $gl)
                             <option value="{{ $gl }}" {{ request('group_layanan') == $gl ? 'selected' : '' }}>{{ strtoupper($gl) }}</option>
                         @endforeach
                     </select>
                 </div>
+            </div>
+
+            {{-- Filter Actions Footer --}}
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-slate-100">
+                <a href="{{ route('pelanggan') }}" class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 inline-flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-rotate-left text-[10px]"></i> Reset Filter
+                </a>
+                <button type="submit" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer">
+                    <i class="fa-solid fa-magnifying-glass text-[10px]"></i> Terapkan Filter
+                </button>
             </div>
         </form>
 
