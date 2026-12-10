@@ -107,66 +107,60 @@
         </div>
     @endif
 
-    {{-- 3 KPI Financial Metric Cards (Publish Billing, Waiting Payment, Paid) --}}
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    {{-- 3 KPI Financial Metric Cards (Compact) --}}
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         {{-- 1. Publish Billing --}}
         <a href="{{ route('billing.layanan', array_merge(request()->except('page', 'status_bayar'), ['status_bayar' => '13'])) }}"
-           class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 shadow-xs relative overflow-hidden group hover:border-blue-400 transition flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-2">
-                <span class="text-[10px] sm:text-[11px] font-bold text-blue-700 tracking-wide uppercase truncate">Publish Billing</span>
-                <span class="p-1.5 rounded-lg bg-blue-100 text-blue-700 border border-blue-200 shrink-0">
-                    <i class="fa-solid fa-paper-plane text-xs"></i>
-                </span>
-            </div>
-            <div class="mt-2.5">
-                <div class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight tabular-nums">
+           class="py-2 px-3.5 rounded-xl bg-blue-50/70 border border-blue-200 shadow-xs group hover:border-blue-400 transition flex items-center justify-between gap-3">
+            <div class="min-w-0">
+                <div class="text-[10px] font-bold text-blue-700 tracking-wide uppercase truncate">Publish Billing</div>
+                <div class="text-sm font-extrabold text-slate-900 tracking-tight tabular-nums leading-tight mt-0.5">
                     Rp {{ number_format($statPublish['amount'], 0, ',', '.') }}
                 </div>
-                <div class="text-[10px] sm:text-[11px] text-blue-700/90 font-medium mt-0.5 flex items-center gap-1.5">
+                <div class="text-[10px] text-blue-700/90 font-medium flex items-center gap-1.5 mt-0.5">
                     <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
                     <span>{{ number_format($statPublish['count']) }} Invoice Terbit</span>
                 </div>
             </div>
+            <span class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 border border-blue-200 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-paper-plane text-xs"></i>
+            </span>
         </a>
 
         {{-- 2. Waiting Payment --}}
         <a href="{{ route('billing.layanan', array_merge(request()->except('page', 'status_bayar'), ['status_bayar' => '14'])) }}"
-           class="p-3.5 rounded-xl bg-cyan-50/70 border border-cyan-200 shadow-xs relative overflow-hidden group hover:border-cyan-400 transition flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-2">
-                <span class="text-[10px] sm:text-[11px] font-bold text-cyan-700 tracking-wide uppercase truncate">Waiting Payment</span>
-                <span class="p-1.5 rounded-lg bg-cyan-100 text-cyan-700 border border-cyan-200 shrink-0">
-                    <i class="fa-regular fa-clock text-xs"></i>
-                </span>
-            </div>
-            <div class="mt-2.5">
-                <div class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight tabular-nums">
+           class="py-2 px-3.5 rounded-xl bg-cyan-50/70 border border-cyan-200 shadow-xs group hover:border-cyan-400 transition flex items-center justify-between gap-3">
+            <div class="min-w-0">
+                <div class="text-[10px] font-bold text-cyan-700 tracking-wide uppercase truncate">Waiting Payment</div>
+                <div class="text-sm font-extrabold text-slate-900 tracking-tight tabular-nums leading-tight mt-0.5">
                     Rp {{ number_format($statWaiting['amount'], 0, ',', '.') }}
                 </div>
-                <div class="text-[10px] sm:text-[11px] text-cyan-700/90 font-medium mt-0.5 flex items-center gap-1.5">
+                <div class="text-[10px] text-cyan-700/90 font-medium flex items-center gap-1.5 mt-0.5">
                     <span class="w-1.5 h-1.5 rounded-full bg-cyan-500"></span>
                     <span>{{ number_format($statWaiting['count']) }} Invoice Menunggu</span>
                 </div>
             </div>
+            <span class="w-8 h-8 rounded-lg bg-cyan-100 text-cyan-700 border border-cyan-200 flex items-center justify-center shrink-0">
+                <i class="fa-regular fa-clock text-xs"></i>
+            </span>
         </a>
 
         {{-- 3. Paid (Kas Masuk) --}}
         <a href="{{ route('billing.layanan', array_merge(request()->except('page', 'status_bayar'), ['status_bayar' => '15'])) }}"
-           class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 shadow-xs relative overflow-hidden group hover:border-emerald-400 transition flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-2">
-                <span class="text-[10px] sm:text-[11px] font-bold text-emerald-700 tracking-wide uppercase truncate">Paid (Kas Masuk)</span>
-                <span class="p-1.5 rounded-lg bg-emerald-100 text-emerald-700 border border-emerald-200 shrink-0">
-                    <i class="fa-solid fa-circle-check text-xs"></i>
-                </span>
-            </div>
-            <div class="mt-2.5">
-                <div class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight tabular-nums">
+           class="py-2 px-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 shadow-xs group hover:border-emerald-400 transition flex items-center justify-between gap-3">
+            <div class="min-w-0">
+                <div class="text-[10px] font-bold text-emerald-700 tracking-wide uppercase truncate">Paid (Kas Masuk)</div>
+                <div class="text-sm font-extrabold text-slate-900 tracking-tight tabular-nums leading-tight mt-0.5">
                     Rp {{ number_format($statPaid['amount'], 0, ',', '.') }}
                 </div>
-                <div class="text-[10px] sm:text-[11px] text-emerald-700/90 font-medium mt-0.5 flex items-center gap-1.5">
+                <div class="text-[10px] text-emerald-700/90 font-medium flex items-center gap-1.5 mt-0.5">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                     <span>{{ number_format($statPaid['count']) }} Invoice Terbayar</span>
                 </div>
             </div>
+            <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-circle-check text-xs"></i>
+            </span>
         </a>
     </div>
 
