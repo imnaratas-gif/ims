@@ -955,7 +955,7 @@
 {{-- 5. MODAL KONFIRMASI BAYAR: MANUAL TRANSFER (ALA IMSv2) --}}
 <div id="payConfirmModal" class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-xl w-full overflow-hidden">
-        <form method="POST" action="{{ route('billing.layanan.accept') }}" id="payConfirmForm">
+        <form method="POST" action="{{ route('billing.layanan.accept') }}" id="payConfirmForm" enctype="multipart/form-data">
             @csrf
             <input type="hidden" name="kode_billing" id="payKodeBillingInput" value="">
 
@@ -1000,14 +1000,11 @@
                 <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">Rekening Bank Tujuan</label>
-                        <select name="no_rekening" id="payBankSelect" class="w-full bg-white border border-slate-200 text-slate-800 text-xs rounded-xl px-3 py-2.5 outline-none focus:border-blue-500">
-                            <option value="">Bank Mandiri (131-00-5556664-2)</option>
-                            @foreach($bankList as $bk)
-                                @if(strtoupper(trim($bk->nama_bank ?? '')) !== 'CASH' && strtoupper(trim($bk->no_rekening ?? '')) !== 'CASH')
-                                    <option value="{{ $bk->no_rekening }}">{{ $bk->nama_bank }} ({{ $bk->no_rekening }})</option>
-                                @endif
-                            @endforeach
-                        </select>
+                        <input type="hidden" name="no_rekening" value="131-00-5556664-2">
+                        <div class="w-full bg-white border border-slate-200 text-slate-800 text-xs font-semibold rounded-xl px-3 py-2.5 flex items-center gap-2">
+                            <i class="fa-solid fa-building-columns text-blue-600"></i>
+                            <span>Bank Mandiri (131-00-5556664-2)</span>
+                        </div>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">No. Ref Transfer <span class="text-slate-400 font-normal">(Opsional)</span></label>
@@ -1016,10 +1013,17 @@
                     </div>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Catatan Verifikasi</label>
-                    <input type="text" name="catatan" id="payCatatanInput" value="Pembayaran Manual Transfer Terverifikasi"
-                           class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl px-3.5 py-2.5 outline-none focus:bg-white focus:border-emerald-500">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Catatan Verifikasi</label>
+                        <input type="text" name="catatan" id="payCatatanInput" value="Pembayaran Manual Transfer Terverifikasi"
+                               class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl px-3.5 py-2.5 outline-none focus:bg-white focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Upload Bukti Transfer <span class="text-slate-400 font-normal">(Opsional)</span></label>
+                        <input type="file" name="bukti_transfer" id="payBuktiInput" accept="image/*,.pdf"
+                               class="w-full bg-slate-50 border border-slate-200 text-slate-700 text-[11px] rounded-xl px-2.5 py-2 file:mr-2.5 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer">
+                    </div>
                 </div>
             </div>
 
@@ -1428,9 +1432,9 @@
         document.getElementById('payKodeText').textContent = kodeBilling;
         document.getElementById('payNamaText').textContent = namaPelanggan;
         document.getElementById('payNominalInput').value = Math.round(Number(nominal || 0));
-        const bankSel = document.getElementById('payBankSelect');
-        if (bankSel) bankSel.value = (noRekening && noRekening.toUpperCase() !== 'CASH') ? noRekening : '';
         document.getElementById('payRefInput').value = '';
+        const buktiInput = document.getElementById('payBuktiInput');
+        if (buktiInput) buktiInput.value = '';
         document.getElementById('payConfirmModal').classList.remove('hidden');
     }
     function closePayModal() {

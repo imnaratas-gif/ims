@@ -1011,9 +1011,18 @@ class BillingController extends Controller
         $uName = substr(session('user.username') ?? session('user.nama_karyawan') ?? 'ADMIN', 0, 20);
         $now = now();
 
+        $request->validate([
+            'bukti_transfer' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:5120',
+        ]);
+
         $bill = DB::table('trx_billing_layanan')->where('kode_billing_layanan', $kode_billing)->first();
         if (!$bill) {
             return back()->with('error', 'Data invoice tidak ditemukan.');
+        }
+
+        $buktiPath = null;
+        if ($request->hasFile('bukti_transfer')) {
+            $buktiPath = $request->file('bukti_transfer')->store('bukti_transfer', 'public');
         }
 
         $nominalBayar = $request->filled('nominal_bayar')
@@ -1033,9 +1042,33 @@ class BillingController extends Controller
             $updateData['no_rekening'] = $request->input('no_rekening');
         }
 
+        if ($buktiPath) {
+            foreach (['bukti_transfer', 'bukti_bayar', 'payment_proof'] as $proofCol) {
+                try {
+                    if (Schema::hasColumn('trx_billing_layanan', $proofCol)) {
+                        $updateData[$proofCol] = 'storage/' . $buktiPath;
+                        break;
+                    }
+                } catch (\Throwable $e) {}
+            }
+        }
+
         DB::table('trx_billing_layanan')
             ->where('kode_billing_layanan', $kode_billing)
             ->update($updateData);
+
+        try {
+            if ($buktiPath && Schema::hasTable('payment_confirmations')) {
+                DB::table('payment_confirmations')->insert([
+                    'kode_billing_layanan' => $kode_billing,
+                    'proof_file'           => 'storage/' . $buktiPath,
+                    'notes'                => $request->input('catatan'),
+                    'status'               => 'approved',
+                    'created_at'           => $now,
+                    'updated_at'           => $now,
+                ]);
+            }
+        } catch (\Throwable $e) {}
 
         try {
             if (Schema::hasTable('trx_billing_layanan_log')) {
@@ -1043,6 +1076,7 @@ class BillingController extends Controller
                     'Pembayaran Manual Transfer diverifikasi oleh ' . $uName,
                     $request->filled('no_kwitansi') ? 'Ref: ' . $request->input('no_kwitansi') : null,
                     $request->filled('catatan') ? $request->input('catatan') : null,
+                    $buktiPath ? 'Bukti: storage/' . $buktiPath : null,
                 ]);
                 DB::table('trx_billing_layanan_log')->insert([
                     'kode_billing_lay_log' => 'LOG-' . ($bill->nomor_internet ?? 'INV') . '-' . time(),
