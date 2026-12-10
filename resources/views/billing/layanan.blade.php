@@ -516,21 +516,14 @@
                                         @endif
                                     </div>
 
-                                    {{-- Notification Badges + Quick WA --}}
-                                    <div class="flex items-center gap-1.5">
-                                        <div class="inline-flex items-center rounded-md border border-slate-200 overflow-hidden text-[9px] font-bold">
-                                            <span class="px-1.5 py-0.5 {{ ($row->notif_wa ?? 0) > 0 ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-500' }}">
-                                                WA: {{ ($row->notif_wa ?? 0) > 0 ? 'Sent' : 'UnSend' }}
-                                            </span>
-                                            <span class="px-1.5 py-0.5 border-l border-slate-200 {{ ($row->notif_mail ?? 0) > 0 ? 'bg-blue-500 text-white' : 'bg-slate-100 text-slate-500' }}">
-                                                Mail: {{ ($row->notif_mail ?? 0) > 0 ? 'Sent' : 'UnSend' }}
-                                            </span>
-                                        </div>
-                                        @if($waUrl)
-                                            <a href="{{ $waUrl }}" target="_blank" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-[9px] font-bold transition" title="Kirim Tagihan via WhatsApp">
-                                                <i class="fa-brands fa-whatsapp"></i>
-                                            </a>
-                                        @endif
+                                    {{-- Notification Badges --}}
+                                    <div class="inline-flex items-center rounded-md border border-slate-200 overflow-hidden text-[9px] font-bold">
+                                        <span class="px-1.5 py-0.5 {{ ($row->notif_wa ?? 0) > 0 ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-500' }}">
+                                            WA: {{ ($row->notif_wa ?? 0) > 0 ? 'Sent' : 'UnSend' }}
+                                        </span>
+                                        <span class="px-1.5 py-0.5 border-l border-slate-200 {{ ($row->notif_mail ?? 0) > 0 ? 'bg-blue-500 text-white' : 'bg-slate-100 text-slate-500' }}">
+                                            Mail: {{ ($row->notif_mail ?? 0) > 0 ? 'Sent' : 'UnSend' }}
+                                        </span>
                                     </div>
                                 </div>
                             </td>
