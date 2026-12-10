@@ -346,16 +346,16 @@
 
         {{-- Desktop Table View (Hidden on Mobile) --}}
         <div class="hidden md:block overflow-x-auto">
-            <table class="w-full min-w-[1080px] text-left border-collapse">
+            <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="border-b border-slate-200 bg-slate-50/80 text-[10.5px] font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap">
-                        <th class="py-3 px-4">Billing Info</th>
-                        <th class="py-3 px-3.5">Tanggal &amp; Jatuh Tempo</th>
-                        <th class="py-3 px-3.5">Periode</th>
-                        <th class="py-3 px-3.5">Nominal Tagihan</th>
-                        <th class="py-3 px-3.5">Status &amp; Wilayah</th>
-                        <th class="py-3 px-3.5">Metode Bayar &amp; Notif</th>
-                        <th class="py-3 px-4 text-center w-[140px]">Aksi</th>
+                    <tr class="border-b border-slate-200 bg-slate-50/80 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                        <th class="py-2.5 px-3">Billing Info</th>
+                        <th class="py-2.5 px-2.5">Tanggal &amp; Jatuh Tempo</th>
+                        <th class="py-2.5 px-2.5">Periode</th>
+                        <th class="py-2.5 px-2.5">Nominal Tagihan</th>
+                        <th class="py-2.5 px-2.5">Status &amp; Wilayah</th>
+                        <th class="py-2.5 px-2.5">Metode Bayar &amp; Notif</th>
+                        <th class="py-2.5 px-2.5 text-center w-[120px]">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-xs">
@@ -391,17 +391,17 @@
                         @endphp
                         <tr class="hover:bg-slate-50/80 transition duration-150">
                             {{-- 1. Billing Info --}}
-                            <td class="py-3.5 px-4 align-top">
-                                <div class="font-bold text-slate-900 font-mono text-xs tracking-tight whitespace-nowrap">
+                            <td class="py-3 px-3 align-top">
+                                <div class="font-bold text-slate-900 font-mono text-[11.5px] tracking-tight whitespace-nowrap">
                                     {{ $row->kode_billing_layanan }}
                                 </div>
-                                <div class="font-bold text-blue-600 mt-0.5 flex items-center gap-1.5 text-xs">
-                                    <span class="truncate max-w-[180px]" title="{{ $namaPel }}">{{ $namaPel }}</span>
+                                <div class="font-bold text-blue-600 mt-0.5 flex items-center gap-1 text-xs">
+                                    <span class="truncate max-w-[150px]" title="{{ $namaPel }}">{{ $namaPel }}</span>
                                     @if($jkStr !== '-')
                                         <span class="text-[9px] px-1 py-0.2 rounded bg-slate-100 text-slate-700 border border-slate-200 font-bold shrink-0">{{ $jkStr }}</span>
                                     @endif
                                 </div>
-                                <div class="text-[10px] text-slate-500 mt-1 flex items-center gap-1.5 flex-wrap">
+                                <div class="text-[10px] text-slate-500 mt-1 flex items-center gap-1 flex-wrap">
                                     <span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[9px] font-semibold whitespace-nowrap">
                                         {{ strtoupper($row->nama_kategori_bandwith ?: 'LOCALLOOP') }}{{ $row->nominal_bandwith ? ' ' . $row->nominal_bandwith . ' Mbps' : '' }}
                                     </span>
@@ -410,7 +410,7 @@
                             </td>
 
                             {{-- 2. Tanggal & Jatuh Tempo --}}
-                            <td class="py-3.5 px-3.5 align-top whitespace-nowrap">
+                            <td class="py-3 px-2.5 align-top whitespace-nowrap">
                                 @if($row->payment_publish)
                                     <div class="text-slate-600 text-[11px]">
                                         <span class="text-slate-400">Terbit:</span>
@@ -437,14 +437,14 @@
                             </td>
 
                             {{-- 3. Periode --}}
-                            <td class="py-3.5 px-3.5 align-top whitespace-nowrap">
-                                <span class="inline-flex items-center px-2 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold font-mono">
+                            <td class="py-3 px-2.5 align-top whitespace-nowrap">
+                                <span class="inline-flex items-center px-2 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-200 text-[10.5px] font-bold font-mono">
                                     {{ $periodeText }}
                                 </span>
                             </td>
 
                             {{-- 4. Nominal Tagihan --}}
-                            <td class="py-3.5 px-3.5 align-top whitespace-nowrap">
+                            <td class="py-3 px-2.5 align-top whitespace-nowrap">
                                 <div class="space-y-0.5">
                                     <div class="text-[11px] font-medium text-slate-600">
                                         Tagihan: <span class="text-slate-900 font-bold font-mono">Rp {{ number_format($totalTagihanNum, 0, ',', '.') }}</span>
@@ -472,12 +472,12 @@
                             </td>
 
                             {{-- 5. Status & Wilayah --}}
-                            <td class="py-3.5 px-3.5 align-top whitespace-nowrap">
+                            <td class="py-3 px-2.5 align-top whitespace-nowrap">
                                 <div class="space-y-1.5">
-                                    <div class="text-[11px] text-slate-600 font-medium flex items-center gap-1.5">
+                                    <div class="text-[11px] text-slate-600 font-medium flex items-center gap-1">
                                         <span class="{{ $isSuspendUser ? 'text-amber-600' : 'text-blue-600' }} font-bold">{{ $isSuspendUser ? 'Suspend' : 'Aktif' }}</span>
                                         <span class="text-slate-300">&bull;</span>
-                                        <span class="text-slate-500 truncate max-w-[140px]">{{ strtoupper($row->nama_kota_pasang ?: 'BANDUNG') }}</span>
+                                        <span class="text-slate-500 truncate max-w-[115px]" title="{{ strtoupper($row->nama_kota_pasang ?: 'BANDUNG') }}">{{ strtoupper($row->nama_kota_pasang ?: 'BANDUNG') }}</span>
                                     </div>
 
                                     <div>
@@ -512,7 +512,7 @@
                             </td>
 
                             {{-- 6. Metode Bayar & Notif --}}
-                            <td class="py-3.5 px-3.5 align-top whitespace-nowrap">
+                            <td class="py-3 px-2.5 align-top whitespace-nowrap">
                                 <div class="space-y-1.5">
                                     <div class="flex items-center gap-1.5 flex-wrap">
                                         @if($isTransfer)
@@ -556,8 +556,8 @@
                             </td>
 
                             {{-- 7. Aksi (2-Tier Compact ala IMSv2) --}}
-                            <td class="py-3 px-4 align-middle text-center w-[140px]">
-                                <div class="flex flex-col gap-1.5 w-full max-w-[125px] mx-auto">
+                            <td class="py-3 px-2.5 align-middle text-center w-[120px]">
+                                <div class="flex flex-col gap-1.5 w-full max-w-[112px] mx-auto">
                                     {{-- Tier 1: Status / Primary Action --}}
                                     @if($isPaid)
                                         <div class="h-6 w-full flex items-center gap-1">
