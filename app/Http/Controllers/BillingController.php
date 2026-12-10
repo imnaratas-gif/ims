@@ -1252,6 +1252,167 @@ class BillingController extends Controller
     }
 
     /**
+     * JSON Pencarian Invoice untuk Modal Print Invoices (Cetak Massal)
+     */
+    public function searchBatchInvoiceJson(Request $request)
+    {
+        $this->authorizeFinance();
+
+        $bulan = $request->query('bulan', '');
+        $tahun = $request->query('tahun', '');
+        $search = trim((string)$request->query('search', ''));
+        $statusBayar = $request->query('status_bayar', '');
+
+        $query = DB::table('view_billing_layanan')
+            ->where(function ($q) {
+                $q->where('hide', '0')->orWhereNull('hide');
+            })
+            ->where('status_bill_lay', '!=', '15');
+
+        if ($bulan !== '' && $bulan !== null) {
+            $bulanPad = str_pad((string)$bulan, 2, '0', STR_PAD_LEFT);
+            $query->where('bulan_tagihan', $bulanPad);
+        }
+        if ($tahun !== '' && $tahun !== null) {
+            $query->where('tahun_tagihan', (string)$tahun);
+        }
+        if ($statusBayar !== '' && $statusBayar !== null) {
+            $query->where('status_bill_lay', $statusBayar);
+        }
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('nama_pelanggan', 'like', "%{$search}%")
+                  ->orWhere('nomor_internet', 'like', "%{$search}%")
+                  ->orWhere('kode_billing_layanan', 'like', "%{$search}%");
+            });
+        }
+
+        $invoices = $query->select([
+            'kode_billing_layanan',
+            'nomor_internet',
+            'nama_pelanggan',
+            'nama_penduduk',
+            'nama_kategori_bandwith',
+            'nominal_bandwith',
+            'total_layanan',
+            'bulan_tagihan',
+            'tahun_tagihan',
+            'periode_tagihan',
+            'status_bill_lay',
+            'desc_bill_lay',
+        ])->orderBy('nama_pelanggan', 'asc')->limit(250)->get();
+
+        $data = $invoices->map(function ($inv) {
+            $statusKey = (string)($inv->status_bill_lay ?? '');
+            $statusDesc = $inv->desc_bill_lay ?: ($statusKey === '13' ? 'Publish Billing' : ($statusKey === '14' ? 'Waiting Payment' : 'Draft'));
+
+            return [
+                'kode_billing_layanan' => $inv->kode_billing_layanan ?? '',
+                'nomor_internet'       => $inv->nomor_internet ?? '-',
+                'nama_pelanggan'       => strtoupper($inv->nama_pelanggan ?: ($inv->nama_penduduk ?: 'PELANGGAN')),
+                'layanan'              => strtoupper($inv->nama_kategori_bandwith ?: 'LOCALLOOP') . ($inv->nominal_bandwith ? ' ' . $inv->nominal_bandwith . ' Mbps' : ''),
+                'total_layanan'        => (float)($inv->total_layanan ?? 0),
+                'periode_tagihan'      => $inv->periode_tagihan ?: (($inv->bulan_tagihan ?? '') . '/' . ($inv->tahun_tagihan ?? '')),
+                'status_bill_lay'      => $statusKey,
+                'status_desc'          => $statusDesc,
+            ];
+        })->values();
+
+        return response()->json([
+            'success' => true,
+            'total'   => $data->count(),
+            'data'    => $data,
+        ]);
+    }
+
+    /**
+     * Cetak Massal PDF Invoice Layanan
+     */
+    public function batchDokumenInvoice(Request $request)
+    {
+        $this->authorizeFinance();
+
+        $kodes = $request->input('kodes', $request->query('kodes'));
+        if (is_string($kodes)) {
+            $kodes = explode(',', $kodes);
+        }
+        $kodes = array_values(array_filter(array_map('trim', (array)$kodes)));
+
+        $bulan = $request->input('bulan', $request->query('bulan'));
+        $tahun = $request->input('tahun', $request->query('tahun'));
+        $statusBayar = $request->input('status_bayar', $request->query('status_bayar'));
+
+        $query = DB::table('view_billing_layanan')
+            ->where(function ($q) {
+                $q->where('hide', '0')->orWhereNull('hide');
+            });
+
+        if (!empty($kodes)) {
+            $query->whereIn('kode_billing_layanan', $kodes);
+        } else {
+            $query->where('status_bill_lay', '!=', '15');
+            if ($bulan !== '' && $bulan !== null) {
+                $query->where('bulan_tagihan', str_pad((string)$bulan, 2, '0', STR_PAD_LEFT));
+            }
+            if ($tahun !== '' && $tahun !== null) {
+                $query->where('tahun_tagihan', (string)$tahun);
+            }
+            if ($statusBayar !== '' && $statusBayar !== null) {
+                $query->where('status_bill_lay', (string)$statusBayar);
+            }
+        }
+
+        $rawInvoices = $query->orderBy('nama_pelanggan', 'asc')->limit(150)->get();
+
+        if ($rawInvoices->isEmpty()) {
+            return back()->with('error', 'Tidak ada data invoice yang ditemukan untuk dicetak.');
+        }
+
+        // Lengkapi data tambahan secara batch
+        $allKodes = $rawInvoices->pluck('kode_billing_layanan')->filter()->all();
+        $allNoInt = $rawInvoices->pluck('nomor_internet')->filter()->unique()->all();
+
+        $trxMap = collect();
+        $regMap = collect();
+        $bankMap = collect();
+        try {
+            if (!empty($allKodes)) {
+                $trxMap = DB::table('trx_billing_layanan')->whereIn('kode_billing_layanan', $allKodes)->get()->keyBy('kode_billing_layanan');
+            }
+            if (!empty($allNoInt)) {
+                $regMap = DB::table('trx_batchjob_register')->whereIn('nomor_internet', $allNoInt)->select('nomor_internet', 'site_lokasi', 'note_request')->get()->keyBy('nomor_internet');
+            }
+            $bankMap = DB::table('m_bank')->pluck('nama_bank', 'no_rekening');
+        } catch (\Throwable $e) {}
+
+        foreach ($rawInvoices as $billing) {
+            $trx = $trxMap->get($billing->kode_billing_layanan);
+            if ($trx) {
+                $billing->denda = $billing->denda ?? ($trx->denda ?? 0);
+                $billing->no_rekening = $billing->no_rekening ?? ($trx->no_rekening ?? null);
+                $billing->payment_publish = $billing->payment_publish ?? ($trx->payment_publish ?? null);
+                $billing->expiry = $billing->expiry ?? ($trx->expiry ?? null);
+            }
+            if (!empty($billing->no_rekening) && strtoupper((string)$billing->no_rekening) !== 'CASH' && empty($billing->nama_bank)) {
+                $billing->nama_bank = $bankMap[$billing->no_rekening] ?? null;
+            }
+            $reg = $regMap->get($billing->nomor_internet);
+            if ($reg && empty($billing->site_lokasi)) {
+                $billing->site_lokasi = $reg->site_lokasi ?? null;
+                $billing->note_request = $billing->note_request ?? ($reg->note_request ?? null);
+            }
+            $billing->terbilang_text = $this->terbilang((float)($billing->total_layanan ?? 0));
+        }
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.batch-invoice-layanan', [
+            'invoices' => $rawInvoices,
+        ]);
+        $pdf->setPaper('a4', 'portrait');
+
+        return $pdf->stream('Batch_Invoices_' . date('Ymd_His') . '.pdf');
+    }
+
+    /**
      * Halaman / Pesan Instruksi Pembayaran (Manual Transfer / Cash to Collector)
      */
     public function paymentInfo(Request $request, $kode_billing = null)

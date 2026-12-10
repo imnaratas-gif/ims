@@ -55,6 +55,17 @@
                                     <span class="text-[10px] text-slate-400">Terbitkan tagihan baru / massal</span>
                                 </span>
                             </button>
+
+                            <button type="button" onclick="closeActionDropdown(); openBatchPrintModal();"
+                                    class="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-cyan-50 hover:text-cyan-700 transition text-left cursor-pointer">
+                                <span class="w-7 h-7 rounded-lg bg-cyan-100 text-cyan-600 flex items-center justify-center shrink-0">
+                                    <i class="fa-solid fa-print text-xs"></i>
+                                </span>
+                                <span class="flex flex-col">
+                                    <span class="font-bold">Print Invoices</span>
+                                    <span class="text-[10px] text-slate-400">Cetak massal invoice</span>
+                                </span>
+                            </button>
                         </div>
                         <div class="py-1">
                             <a href="{{ route('billing.layanan.export', request()->query()) }}"
@@ -842,6 +853,116 @@
     </div>
 </div>
 
+{{-- 4. MODAL PRINT INVOICES (CETAK MASSAL) --}}
+<div id="batchPrintModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-xl bg-cyan-100 text-cyan-600 flex items-center justify-center">
+                    <i class="fa-solid fa-print text-sm"></i>
+                </span>
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800">Cetak Massal Invoice Tagihan</h3>
+                    <p class="text-[11px] text-slate-500">Pilih periode, centang tagihan yang ingin dicetak, lalu cetak serentak ke PDF.</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeBatchPrintModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <div class="p-4 border-b border-slate-100 bg-slate-50/50 grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+            <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Bulan</label>
+                <select id="bpBulan" onchange="loadBatchInvoices()" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs outline-none focus:border-cyan-500">
+                    <option value="">Semua Bulan</option>
+                    @foreach($bulanList as $k => $v)
+                        <option value="{{ $k }}">{{ $k }} - {{ $v }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tahun</label>
+                <select id="bpTahun" onchange="loadBatchInvoices()" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs outline-none focus:border-cyan-500">
+                    <option value="">Semua Tahun</option>
+                    @foreach($tahunList as $t)
+                        <option value="{{ $t }}" {{ date('Y') == $t ? 'selected' : '' }}>{{ $t }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Status Tagihan</label>
+                <select id="bpStatus" onchange="loadBatchInvoices()" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs outline-none focus:border-cyan-500">
+                    <option value="">Semua Status Belum Lunas</option>
+                    <option value="13">Publish Billing (13)</option>
+                    <option value="14">Waiting Payment (14)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Cari Pelanggan</label>
+                <div class="flex gap-1.5">
+                    <input type="text" id="bpSearch" onkeydown="if(event.key==='Enter'){event.preventDefault();loadBatchInvoices();}" placeholder="Nama / No Internet / Inv..."
+                           class="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs outline-none focus:border-cyan-500">
+                    <button type="button" onclick="loadBatchInvoices()" class="px-3 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold cursor-pointer">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto">
+            <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-slate-100 border-b border-slate-200 text-[10px] font-bold text-slate-600 uppercase sticky top-0">
+                    <tr>
+                        <th class="py-2.5 px-4 w-10 text-center">
+                            <input type="checkbox" id="bpSelectAll" onchange="toggleBatchSelectAll(this.checked)" class="rounded border-slate-300 text-cyan-600 cursor-pointer">
+                        </th>
+                        <th class="py-2.5 px-3">Pelanggan &amp; Invoice</th>
+                        <th class="py-2.5 px-3">No. Internet</th>
+                        <th class="py-2.5 px-3">Periode</th>
+                        <th class="py-2.5 px-3 text-right">Nominal</th>
+                        <th class="py-2.5 px-3 text-center">Status</th>
+                    </tr>
+                </thead>
+                <tbody id="bpTableBody" class="divide-y divide-slate-100">
+                    <tr>
+                        <td colspan="6" class="py-10 text-center text-slate-400">Memuat data invoice...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <form method="POST" action="{{ route('billing.layanan.batch-invoice') }}" target="_blank" id="batchPrintForm" class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            @csrf
+            <input type="hidden" name="kodes" id="bpKodesInput" value="">
+            <input type="hidden" name="bulan" id="bpBulanInput" value="">
+            <input type="hidden" name="tahun" id="bpTahunInput" value="">
+            <input type="hidden" name="status_bayar" id="bpStatusInput" value="">
+
+            <div class="flex items-center gap-2 text-xs">
+                <span class="px-2.5 py-1 rounded-lg bg-cyan-50 text-cyan-700 border border-cyan-200 font-bold">
+                    <span id="bpSelectedCount">0</span> tagihan dipilih
+                </span>
+                <button type="button" onclick="resetBatchSelection()" id="bpResetBtn" class="hidden text-rose-600 hover:underline font-semibold cursor-pointer">
+                    Reset Pilihan
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="closeBatchPrintModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 cursor-pointer">
+                    Batal
+                </button>
+                <button type="button" onclick="submitBatchPrint(true)" class="px-4 py-2 rounded-xl text-xs font-bold text-cyan-700 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 cursor-pointer">
+                    Cetak Semua (Filter Ini)
+                </button>
+                <button type="button" onclick="submitBatchPrint(false)" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-cyan-600 hover:bg-cyan-700 shadow-sm cursor-pointer inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-print"></i> Cetak Terpilih
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 {{-- 3. MODAL ADJUST / PENYESUAIAN INVOICE LAYANAN --}}
 <div id="adjustModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-gray-100 max-w-md w-full p-6 relative space-y-4">
@@ -1046,6 +1167,101 @@
     }
     function closeDetailModal() {
         document.getElementById('detailInvoiceModal').classList.add('hidden');
+    }
+
+    // Batch Print Invoices Modal
+    let bpItems = [];
+    let bpSelected = new Set();
+
+    function openBatchPrintModal() {
+        document.getElementById('batchPrintModal').classList.remove('hidden');
+        loadBatchInvoices();
+    }
+    function closeBatchPrintModal() {
+        document.getElementById('batchPrintModal').classList.add('hidden');
+    }
+    function loadBatchInvoices() {
+        const bulan = document.getElementById('bpBulan').value;
+        const tahun = document.getElementById('bpTahun').value;
+        const status = document.getElementById('bpStatus').value;
+        const search = document.getElementById('bpSearch').value;
+        const tbody = document.getElementById('bpTableBody');
+
+        tbody.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Memuat data invoice...</td></tr>';
+
+        const url = `{{ route('billing.layanan.batch-invoice.search') }}?bulan=${encodeURIComponent(bulan)}&tahun=${encodeURIComponent(tahun)}&status_bayar=${encodeURIComponent(status)}&search=${encodeURIComponent(search)}`;
+        fetch(url, { headers: { 'Accept': 'application/json' } })
+            .then(r => r.json())
+            .then(res => {
+                bpItems = res.data || [];
+                renderBatchTable();
+            })
+            .catch(() => {
+                tbody.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-rose-500">Gagal memuat daftar invoice.</td></tr>';
+            });
+    }
+    function renderBatchTable() {
+        const tbody = document.getElementById('bpTableBody');
+        if (!bpItems.length) {
+            tbody.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-slate-400">Tidak ada invoice yang ditemukan.</td></tr>';
+            updateBatchCounter();
+            return;
+        }
+        tbody.innerHTML = bpItems.map(inv => {
+            const checked = bpSelected.has(inv.kode_billing_layanan) ? 'checked' : '';
+            const rowBg = bpSelected.has(inv.kode_billing_layanan) ? 'bg-cyan-50/50' : '';
+            const rp = 'Rp ' + Number(inv.total_layanan || 0).toLocaleString('id-ID');
+            return `<tr class="hover:bg-slate-50 cursor-pointer ${rowBg}" onclick="toggleBatchRow('${escapeAttr(inv.kode_billing_layanan)}')">
+                <td class="py-2.5 px-4 text-center" onclick="event.stopPropagation()">
+                    <input type="checkbox" ${checked} onchange="toggleBatchRow('${escapeAttr(inv.kode_billing_layanan)}')" class="rounded border-slate-300 text-cyan-600 cursor-pointer">
+                </td>
+                <td class="py-2.5 px-3">
+                    <div class="font-bold text-slate-800">${escapeHtml(inv.nama_pelanggan)}</div>
+                    <div class="font-mono text-[10px] text-slate-500">${escapeHtml(inv.kode_billing_layanan)}</div>
+                </td>
+                <td class="py-2.5 px-3 font-mono text-blue-600 font-semibold">${escapeHtml(inv.nomor_internet)}</td>
+                <td class="py-2.5 px-3">${escapeHtml(inv.periode_tagihan)}</td>
+                <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-800">${rp}</td>
+                <td class="py-2.5 px-3 text-center">
+                    <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-semibold">${escapeHtml(inv.status_desc)}</span>
+                </td>
+            </tr>`;
+        }).join('');
+        updateBatchCounter();
+    }
+    function toggleBatchRow(kode) {
+        if (bpSelected.has(kode)) bpSelected.delete(kode);
+        else bpSelected.add(kode);
+        renderBatchTable();
+    }
+    function toggleBatchSelectAll(isChecked) {
+        bpItems.forEach(inv => {
+            if (isChecked) bpSelected.add(inv.kode_billing_layanan);
+            else bpSelected.delete(inv.kode_billing_layanan);
+        });
+        renderBatchTable();
+    }
+    function resetBatchSelection() {
+        bpSelected.clear();
+        document.getElementById('bpSelectAll').checked = false;
+        renderBatchTable();
+    }
+    function updateBatchCounter() {
+        document.getElementById('bpSelectedCount').textContent = bpSelected.size;
+        document.getElementById('bpResetBtn').classList.toggle('hidden', bpSelected.size === 0);
+        const allChecked = bpItems.length > 0 && bpItems.every(i => bpSelected.has(i.kode_billing_layanan));
+        document.getElementById('bpSelectAll').checked = allChecked;
+    }
+    function submitBatchPrint(printAllFiltered) {
+        if (!printAllFiltered && bpSelected.size === 0) {
+            alert('Pilih minimal satu invoice terlebih dahulu, atau klik "Cetak Semua (Filter Ini)".');
+            return;
+        }
+        document.getElementById('bpKodesInput').value = printAllFiltered ? '' : Array.from(bpSelected).join(',');
+        document.getElementById('bpBulanInput').value = document.getElementById('bpBulan').value;
+        document.getElementById('bpTahunInput').value = document.getElementById('bpTahun').value;
+        document.getElementById('bpStatusInput').value = document.getElementById('bpStatus').value;
+        document.getElementById('batchPrintForm').submit();
     }
 
     // Adjust Modal

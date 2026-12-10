@@ -296,6 +296,8 @@ Route::middleware(\App\Http\Middleware\EnsureAuthenticated::class)->group(functi
     Route::get('/billing/layanan/generate-candidates', [BillingController::class, 'getGenerateCandidatesJson'])->name('billing.layanan.generate-candidates');
     Route::post('/billing/layanan/generate', [BillingController::class, 'generateLayanan'])->name('billing.layanan.generate');
     Route::get('/billing/layanan/export', [BillingController::class, 'exportLayanan'])->name('billing.layanan.export');
+    Route::get('/billing/layanan/batch-invoice/search', [BillingController::class, 'searchBatchInvoiceJson'])->name('billing.layanan.batch-invoice.search');
+    Route::match(['get', 'post'], '/billing/layanan/batch-invoice', [BillingController::class, 'batchDokumenInvoice'])->name('billing.layanan.batch-invoice');
     Route::get('/billing/layanan/detail', [BillingController::class, 'detailLayanan'])->name('billing.layanan.detail.query');
     Route::get('/billing/layanan/{kode_billing}/detail', [BillingController::class, 'detailLayanan'])->name('billing.layanan.detail')->where('kode_billing', '.*');
     Route::get('/billing/layanan/{kode_billing}/pdf', [BillingController::class, 'downloadPdf'])->name('billing.layanan.pdf')->where('kode_billing', '.*');
