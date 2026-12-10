@@ -204,8 +204,7 @@
         @php
             $isBilling = str_starts_with($currentRoute, 'billing');
             $billingItems = [
-                ['route' => 'billing.registrasi', 'label' => 'Invoice Registrasi'],
-                ['route' => 'billing.layanan',    'label' => 'Invoice Layanan'],
+                ['route' => 'billing.layanan', 'label' => 'Invoice Layanan'],
             ];
         @endphp
         <div class="relative group w-full mb-1">

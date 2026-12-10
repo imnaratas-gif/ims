@@ -96,29 +96,9 @@
         </div>
     @endif
 
-    {{-- 4 KPI Financial Metric Cards (2x2 on Mobile, 4 Cols on Desktop) --}}
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {{-- 1. Draft / Auto Publish --}}
-        <a href="{{ route('billing.layanan', array_merge(request()->except('page', 'status_bayar'), ['status_bayar' => '12'])) }}"
-           class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 shadow-xs relative overflow-hidden group hover:border-amber-400 transition flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-2">
-                <span class="text-[10px] sm:text-[11px] font-bold text-amber-700 tracking-wide uppercase truncate">Draft / Auto Publish</span>
-                <span class="p-1.5 rounded-lg bg-amber-100 text-amber-700 border border-amber-200 shrink-0">
-                    <i class="fa-regular fa-file-lines text-xs"></i>
-                </span>
-            </div>
-            <div class="mt-2.5">
-                <div class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight tabular-nums">
-                    Rp {{ number_format($statAutoPublish['amount'], 0, ',', '.') }}
-                </div>
-                <div class="text-[10px] sm:text-[11px] text-amber-700/90 font-medium mt-0.5 flex items-center gap-1.5">
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                    <span>{{ number_format($statAutoPublish['count']) }} Invoice Menunggu</span>
-                </div>
-            </div>
-        </a>
-
-        {{-- 2. Publish Billing --}}
+    {{-- 3 KPI Financial Metric Cards (Publish Billing, Waiting Payment, Paid) --}}
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {{-- 1. Publish Billing --}}
         <a href="{{ route('billing.layanan', array_merge(request()->except('page', 'status_bayar'), ['status_bayar' => '13'])) }}"
            class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 shadow-xs relative overflow-hidden group hover:border-blue-400 transition flex flex-col justify-between">
             <div class="flex items-center justify-between gap-2">
@@ -138,7 +118,7 @@
             </div>
         </a>
 
-        {{-- 3. Waiting Payment --}}
+        {{-- 2. Waiting Payment --}}
         <a href="{{ route('billing.layanan', array_merge(request()->except('page', 'status_bayar'), ['status_bayar' => '14'])) }}"
            class="p-3.5 rounded-xl bg-cyan-50/70 border border-cyan-200 shadow-xs relative overflow-hidden group hover:border-cyan-400 transition flex flex-col justify-between">
             <div class="flex items-center justify-between gap-2">
@@ -158,7 +138,7 @@
             </div>
         </a>
 
-        {{-- 4. Paid (Kas Masuk) --}}
+        {{-- 3. Paid (Kas Masuk) --}}
         <a href="{{ route('billing.layanan', array_merge(request()->except('page', 'status_bayar'), ['status_bayar' => '15'])) }}"
            class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 shadow-xs relative overflow-hidden group hover:border-emerald-400 transition flex flex-col justify-between">
             <div class="flex items-center justify-between gap-2">
@@ -787,7 +767,8 @@
             <input type="hidden" name="nomor_internet" id="genNomorInternet" value="">
 
             {{-- Parameter Periode & Opsi --}}
-            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <input type="hidden" name="auto_publish" value="yes">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
                 <div>
                     <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Bulan Tagihan</label>
                     <select name="bulan" id="genBulan" onchange="loadGenerateCandidates()" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs font-medium outline-none focus:border-blue-500">
@@ -811,13 +792,6 @@
                         @foreach($layananList as $l)
                             <option value="{{ $l }}">{{ strtoupper($l) }}</option>
                         @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Status Terbit</label>
-                    <select name="auto_publish" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs font-medium outline-none focus:border-blue-500">
-                        <option value="yes">Langsung Publish (13)</option>
-                        <option value="no">Draft / Auto Publish (12)</option>
                     </select>
                 </div>
             </div>

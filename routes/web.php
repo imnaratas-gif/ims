@@ -285,8 +285,8 @@ Route::middleware(\App\Http\Middleware\EnsureAuthenticated::class)->group(functi
     Route::get('/broadband/{nomor_internet}', [BroadbandController::class, 'show'])->name('broadband.show');
     Route::get('/broadband/{nomor_internet}/modal', [BroadbandController::class, 'modal'])->name('broadband.modal');
 
-    // Billing
-    Route::get('/billing/registrasi', [BillingController::class, 'registrasi'])->name('billing.registrasi');
+    // Billing (Langsung ke Invoice Layanan)
+    Route::get('/billing/registrasi', fn() => redirect()->route('billing.layanan'))->name('billing.registrasi');
     Route::post('/billing/registrasi/publish', [BillingController::class, 'publishRegistrasi'])->name('billing.registrasi.publish');
     Route::delete('/billing/registrasi/destroy', [BillingController::class, 'destroyRegistrasi'])->name('billing.registrasi.destroy');
     Route::post('/billing/registrasi/{kode_billing}/publish', [BillingController::class, 'publishRegistrasi'])->where('kode_billing', '.*');

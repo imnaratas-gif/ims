@@ -946,25 +946,71 @@ class PendaftaranController extends Controller
                 'hide'           => '0',
             ]);
 
-            // Insert ke trx_billing_registrasi (Invoice User Finance)
-            DB::table('trx_billing_registrasi')->insert([
-                'kode_billing_registrasi' => 'REG-' . $nomorInternet,
-                'nomor_internet'          => $nomorInternet,
-                'kode_bandwith'           => $kodeBandwith,
-                'nominal_bandwith'        => substr($bwData->nominal_bandwith ?? preg_replace('/[^0-9]/', '', $validated['kode_bandwith']), 0, 5) ?: '10',
-                'potongan'                => '0',
-                'desc_potongan'           => '-',
-                'ppn'                     => '0.11',
-                'tax'                     => '2',
-                'voucher'                 => '-',
-                'total_reg'               => $totalReg,
-                'notif_mail'              => '1',
-                'notif_wa'                => '1',
-                'status_bill_reg'         => '11',
-                'payment_type'            => '1',
-                'user_create' => substr($currentUser, 0, 15),
-                'hide'                    => '0',
+            // Langsung buat Invoice Layanan dengan status Publish Billing (13) tanpa melalui draft registrasi
+            $nowBill        = now();
+            $bulanTagihan   = $nowBill->format('m');
+            $tahunTagihan   = $nowBill->format('Y');
+            $periodeTagihan = $nowBill->translatedFormat('M Y');
+            $expiryBill     = $nowBill->copy()->endOfMonth()->setTime(23, 59, 0);
+            $nominalBw      = substr($bwData->nominal_bandwith ?? preg_replace('/[^0-9]/', '', $validated['kode_bandwith']), 0, 5) ?: '10';
+            $kodeBillLay    = 'INV/' . $nomorInternet . '/' . $bulanTagihan . '/' . $tahunTagihan;
+            $slugNama       = strtoupper(Str::slug($validated['nama_perusahaan'] ?: 'PELANGGAN'));
+            $invoiceFile    = $slugNama . '-(PERIODE-' . strtoupper($nowBill->format('M-Y')) . ')-' . rand(1000, 9999) . '.pdf';
+
+            DB::table('trx_billing_layanan')->insert([
+                'kode_billing_layanan' => $kodeBillLay,
+                'nomor_internet'       => $nomorInternet,
+                'kode_bandwith'        => $kodeBandwith,
+                'nominal_bandwith'     => $nominalBw,
+                'bulan_tagihan'        => $bulanTagihan,
+                'tahun_tagihan'        => $tahunTagihan,
+                'periode_tagihan'      => $periodeTagihan,
+                'potongan'             => '0',
+                'desc_potongan'        => '-',
+                'ppn'                  => '0.11',
+                'tax'                  => '2',
+                'voucher'              => '-',
+                'total_layanan'        => $totalReg,
+                'notif_mail'           => '0',
+                'notif_wa'             => '0',
+                'status_bill_lay'      => '13', // Langsung Publish Billing
+                'denda'                => '0',
+                'invoice_file'         => $invoiceFile,
+                'payment_type'         => '2', // Manual Transfer
+                'no_rekening'          => 'CASH',
+                'payment_publish'      => $nowBill,
+                'expiry'               => $expiryBill,
+                'date_create'          => $nowBill,
+                'user_create'          => substr($currentUser, 0, 15),
+                'hide'                 => '0',
             ]);
+
+            try {
+                if (\Illuminate\Support\Facades\Schema::hasTable('trx_billing_layanan_detail')) {
+                    DB::table('trx_billing_layanan_detail')->insertOrIgnore([
+                        'kode_billing_lay_detail' => "D-{$nomorInternet}-{$bulanTagihan}/{$tahunTagihan}-T11",
+                        'kode_billing_layanan'    => $kodeBillLay,
+                        'kode_item'               => 'T11',
+                        'komponen'                => 'LAYANAN ' . ($validated['kode_kategori'] ?? 'INTERNET') . ' ' . $nominalBw . ' Mbps',
+                        'qty'                     => 1,
+                        'biaya'                   => (string) $totalReg,
+                        'date_create'             => $nowBill,
+                        'user_create'             => substr($currentUser, 0, 15),
+                        'hide'                    => '0',
+                    ]);
+                }
+            } catch (\Throwable $e) {}
+
+            try {
+                if (\Illuminate\Support\Facades\Schema::hasColumn('trx_batchjob_register', 'last_month_billing')) {
+                    DB::table('trx_batchjob_register')
+                        ->where('nomor_internet', $nomorInternet)
+                        ->update([
+                            'last_month_billing' => $bulanTagihan,
+                            'last_year_billing'  => $tahunTagihan,
+                        ]);
+                }
+            } catch (\Throwable $e) {}
 
             DB::commit();
 
