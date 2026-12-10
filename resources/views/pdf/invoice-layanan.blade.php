@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Invoice Layanan - {{ $billing->kode_billing_layanan ?? 'INVOICE' }}</title>
+    <title>Invoice - {{ $billing->kode_billing_layanan ?? 'INVOICE' }}</title>
     <style>
         @page {
             margin: 0px;
@@ -15,13 +15,11 @@
             margin: 0px;
             padding: 0px;
             font-family: Arial, Helvetica, sans-serif;
-            font-size: 9px;
-            line-height: 1.3;
-            color: #000000;
+            font-size: 9.5px;
+            line-height: 1.4;
+            color: #111827;
             background-color: #ffffff;
         }
-
-        /* Full Background Kop Surat (Sama seperti Surat Tugas Survey & Instalasi) */
         .bg-kop {
             position: fixed;
             top: 0px;
@@ -29,298 +27,204 @@
             width: 100%;
             height: 100%;
             z-index: -1000;
-            opacity: 0.95;
         }
-
-        /* Content Container inside Kop Margins */
         .content-container {
-            padding-top: 135px;
-            padding-left: 42px;
-            padding-right: 42px;
+            padding-top: 142px;
+            padding-left: 44px;
+            padding-right: 44px;
             padding-bottom: 50px;
         }
-
-        /* Title */
-        .title-container {
-            text-align: center;
-            margin-bottom: 12px;
-        }
-        .invoice-main-title {
-            font-size: 17px;
-            font-weight: 800;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-            color: #000000;
-            display: inline-block;
-            border-bottom: 2px solid #000000;
-            padding-bottom: 1px;
-            margin: 0;
-        }
-        .invoice-sub-title {
-            font-size: 8px;
-            font-style: italic;
-            font-weight: bold;
-            color: #4b5563;
-            letter-spacing: 1px;
-            margin-top: 2px;
-            text-transform: uppercase;
-        }
-
-        /* Info Section (Left: Pelanggan, Right: Tagihan) */
-        .info-table {
+        .top-grid {
             width: 100%;
-            border-collapse: separate;
-            border-spacing: 10px 0;
-            margin-bottom: 10px;
+            border-collapse: collapse;
+            margin-bottom: 18px;
         }
-        .info-box {
-            border: 1px solid #000000;
-            padding: 7px 9px;
-            vertical-align: top;
-            min-height: 80px;
-        }
-        .info-box-left {
-            width: 48%;
-        }
-        .info-box-right {
+        .top-left {
             width: 52%;
+            vertical-align: top;
+            padding-right: 20px;
         }
-        .customer-name {
-            font-size: 10px;
-            font-weight: bold;
-            color: #000000;
-            text-transform: uppercase;
-            margin-bottom: 4px;
-            padding-bottom: 4px;
-            border-bottom: 1px solid #000000;
-        }
-        .customer-address {
-            font-size: 8.5px;
-            line-height: 1.3;
-            color: #000000;
-            text-transform: uppercase;
-        }
-        .company-bold-title {
-            font-size: 10px;
-            font-weight: bold;
-            color: #000000;
-            margin-bottom: 4px;
-            text-transform: uppercase;
-        }
-        .meta-list-table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-        .meta-list-table td {
-            font-size: 8.5px;
-            padding: 1.5px 0;
+        .top-right {
+            width: 48%;
             vertical-align: top;
         }
-        .meta-label {
-            width: 105px;
-            color: #000000;
+        .sale-to-label {
+            font-size: 9.5px;
+            color: #374151;
+            margin-bottom: 6px;
         }
-        .meta-colon {
-            width: 10px;
-            text-align: center;
-        }
-        .meta-val {
+        .cust-name {
+            font-size: 10px;
             font-weight: bold;
-            color: #000000;
-        }
-
-        /* Main Item Table */
-        .item-table {
-            width: 100%;
-            border-collapse: collapse;
-            border: 1px solid #000000;
-            margin-bottom: 8px;
-        }
-        .item-table th {
-            background-color: #000000;
-            color: #ffffff;
-            font-size: 9px;
-            font-weight: bold;
-            padding: 5px 6px;
-            text-align: left;
-            border: 1px solid #000000;
-        }
-        .item-table th.text-center {
-            text-align: center;
-        }
-        .item-table th.text-right {
-            text-align: right;
-        }
-        .item-table td {
-            border: 1px solid #000000;
-            padding: 4px 6px;
-            font-size: 8.5px;
-            vertical-align: middle;
-        }
-        .item-row {
-            height: 24px;
-        }
-        .terbilang-cell {
-            padding: 6px 8px;
-            font-size: 8.5px;
-            vertical-align: top;
-            background-color: #ffffff;
-        }
-        .terbilang-text {
-            font-weight: bold;
-            color: #000000;
-        }
-        .calc-label-cell {
-            font-weight: bold;
-            text-align: right;
-            font-size: 8.5px;
-            background-color: #ffffff;
-            white-space: nowrap;
-        }
-        .calc-val-cell {
-            text-align: right;
-            font-weight: bold;
-            font-size: 8.5px;
-            background-color: #ffffff;
-            white-space: nowrap;
-        }
-        .total-highlight {
-            background-color: #00b4d8 !important;
-            color: #000000 !important;
-            font-size: 9.5px !important;
-            font-weight: bold !important;
-            padding: 5px !important;
-        }
-
-        /* Authorization / Payment Section (3 Columns) */
-        .auth-table {
-            width: 100%;
-            border-collapse: collapse;
-            border: 1px solid #000000;
-            margin-bottom: 10px;
-        }
-        .auth-table th {
-            background-color: #000000;
-            color: #ffffff;
-            font-size: 9px;
-            font-weight: bold;
-            text-align: center;
-            padding: 4px 6px;
-            border: 1px solid #000000;
-            width: 33.33%;
-        }
-        .auth-table td {
-            border: 1px solid #000000;
-            padding: 6px 6px;
-            vertical-align: middle;
-            text-align: center;
-            font-size: 8.5px;
-            height: 62px;
-        }
-        .pay-link {
-            color: #0284c7;
-            font-weight: bold;
-            text-decoration: underline;
-            font-size: 9px;
-        }
-        .sign-line {
-            display: inline-block;
-            width: 80%;
-            border-bottom: 1px solid #000000;
-            padding-bottom: 2px;
-            font-weight: bold;
-            text-transform: uppercase;
-        }
-        .sign-sub {
-            margin-top: 3px;
-            font-size: 8px;
-            color: #1f2937;
-        }
-
-        /* Perforated / Cut-out Line */
-        .perforated-container {
-            width: 100%;
-            text-align: center;
-            margin: 4px 0 8px 0;
-            border-bottom: 1px dashed #4b5563;
-            position: relative;
-            line-height: 0.1em;
-        }
-        .perforated-text {
-            background: #ffffff;
-            padding: 0 8px;
-            color: #6b7280;
-            font-size: 7px;
-            letter-spacing: 1px;
-            text-transform: uppercase;
-        }
-
-        /* Slip Pembayaran (Bottom Half) */
-        .slip-header-table {
-            width: 100%;
-            border-collapse: collapse;
+            color: #111827;
             margin-bottom: 3px;
         }
-        .slip-header-company {
+        .cust-addr {
+            font-size: 9px;
+            color: #1f2937;
+            line-height: 1.45;
+        }
+        .invoice-heading {
+            text-align: right;
+            font-size: 11px;
+            font-weight: bold;
+            color: #111827;
+            letter-spacing: 0.5px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid #cbd5e1;
+            margin-bottom: 6px;
+        }
+        .meta-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .meta-table td {
+            font-size: 9px;
+            padding: 2px 0;
+            vertical-align: top;
+        }
+        .meta-lbl {
+            width: 112px;
+            font-weight: bold;
+            color: #111827;
+        }
+        .meta-sep {
+            width: 12px;
+            text-align: center;
+            color: #111827;
+        }
+        .meta-val {
+            text-align: right;
+            color: #111827;
+        }
+        .total-bar {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: #d7e9f2;
+            margin-top: 8px;
+        }
+        .total-bar td {
+            padding: 5px 8px;
             font-size: 9.5px;
             font-weight: bold;
-            color: #000000;
-            text-transform: uppercase;
+            color: #111827;
+        }
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 14px;
+        }
+        .items-table th {
+            border-top: 1.5px solid #1e293b;
+            border-bottom: 1.5px solid #1e293b;
+            padding: 6px 6px;
+            font-size: 9.5px;
+            font-weight: bold;
+            color: #111827;
+        }
+        .items-table td {
+            border-bottom: 1px solid #cbd5e1;
+            padding: 8px 6px;
+            font-size: 9px;
+            color: #111827;
+            vertical-align: middle;
+        }
+        .text-left { text-align: left; }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+
+        .bottom-split {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 24px;
+        }
+        .split-left {
+            width: 56%;
+            vertical-align: top;
+            padding-top: 8px;
+            padding-right: 18px;
+        }
+        .split-right {
+            width: 44%;
+            vertical-align: top;
+        }
+        .pesan-title {
+            font-size: 9px;
+            font-weight: bold;
+            color: #111827;
+            margin-bottom: 3px;
+        }
+        .pesan-text {
+            font-size: 8.8px;
+            color: #1f2937;
+            line-height: 1.5;
+            margin-bottom: 14px;
+        }
+        .bank-block {
+            font-size: 8.8px;
+            color: #1f2937;
+            line-height: 1.5;
+        }
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .summary-table td {
+            font-size: 9px;
+            padding: 3px 6px;
+        }
+        .summary-label {
+            color: #1f2937;
             text-align: left;
         }
-        .slip-header-title {
-            font-size: 9.5px;
-            font-weight: bold;
-            color: #000000;
-            text-transform: uppercase;
+        .summary-val {
             text-align: right;
-            letter-spacing: 0.5px;
+            color: #111827;
         }
-        .slip-box-table {
-            width: 100%;
-            border-collapse: collapse;
-            border: 1px solid #000000;
-            margin-bottom: 6px;
-        }
-        .slip-box-table td {
-            border: 1px solid #000000;
-            padding: 3.5px 6px;
-            font-size: 8px;
-            width: 50%;
-        }
-
-        /* Slip Signatures */
-        .slip-sign-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 6px;
-        }
-        .slip-sign-table td {
-            width: 50%;
-            text-align: center;
-            vertical-align: top;
-            font-size: 8px;
-        }
-        .slip-sign-space {
-            height: 32px;
-        }
-
-        /* Catatan */
-        .notes-container {
-            font-size: 7.5px;
-            line-height: 1.35;
-            color: #000000;
-        }
-        .notes-title {
+        .summary-total td {
             font-weight: bold;
-            margin-bottom: 1px;
+            color: #dc2626;
+            font-size: 9.5px;
+            padding-top: 4px;
         }
-        .notes-container ul {
-            margin: 0;
-            padding-left: 12px;
+        .terbilang-block {
+            margin-bottom: 24px;
         }
-        .notes-container li {
-            margin-bottom: 1px;
+        .terbilang-label {
+            font-size: 9px;
+            color: #111827;
+            margin-bottom: 2px;
+        }
+        .terbilang-value {
+            font-size: 9px;
+            color: #111827;
+            text-transform: uppercase;
+        }
+        .signature-wrap {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .signature-box {
+            width: 220px;
+            text-align: center;
+            font-size: 9px;
+            color: #111827;
+        }
+        .sig-company {
+            font-weight: bold;
+            margin-top: 2px;
+        }
+        .sig-space {
+            height: 58px;
+        }
+        .sig-name {
+            font-weight: bold;
+            text-decoration: underline;
+        }
+        .sig-role {
+            font-size: 8.8px;
+            color: #1f2937;
+            margin-top: 1px;
         }
     </style>
 </head>
@@ -330,50 +234,80 @@
         $bgPath = public_path('img/kop-surat.png');
         $bgBase64 = file_exists($bgPath) ? 'data:image/png;base64,' . base64_encode(file_get_contents($bgPath)) : null;
 
-        // Nama Pelanggan
-        $namaPelanggan = strtoupper($billing->nama_pelanggan ?: ($billing->nama_penduduk ?: 'PELANGGAN'));
-        
-        // Alamat Pasang Lengkap
-        $alamatParts = array_filter([
-            $billing->alamat_pasang ?: ($billing->alamat_p ?: ($billing->alamat_ktp ?: null)),
-            !empty($billing->nama_kelurahan_pasang) ? 'KEL. ' . strtoupper($billing->nama_kelurahan_pasang) : null,
-            !empty($billing->nama_kecamatan_pasang) ? 'KEC. ' . strtoupper($billing->nama_kecamatan_pasang) : null,
-            !empty($billing->nama_kota_pasang) ? strtoupper($billing->nama_kota_pasang) : null,
-            !empty($billing->nama_provinsi_pasang) ? strtoupper($billing->nama_provinsi_pasang) : null,
-        ]);
-        $alamatLengkap = !empty($alamatParts) ? implode(', ', $alamatParts) : ($billing->alamat_pasang ?: '-');
+        $namaPelanggan = $billing->nama_pelanggan ?: ($billing->nama_penduduk ?: 'Pelanggan');
+        $alamatJalan   = $billing->alamat_pasang ?: ($billing->alamat_p ?: ($billing->alamat_ktp ?: '-'));
 
-        // Nominal & Perhitungan
-        $nominalTotal = (float)($billing->total_layanan ?? 0);
+        $wilayahParts = array_filter([
+            !empty($billing->nama_kelurahan_pasang) ? $billing->nama_kelurahan_pasang : null,
+            !empty($billing->nama_kecamatan_pasang) ? $billing->nama_kecamatan_pasang : null,
+        ]);
+        $wilayahLine = implode(' - ', $wilayahParts);
+        $kotaProvParts = array_filter([
+            !empty($billing->nama_kota_pasang) ? $billing->nama_kota_pasang : null,
+            !empty($billing->nama_provinsi_pasang) ? $billing->nama_provinsi_pasang : null,
+        ]);
+        if (!empty($kotaProvParts)) {
+            $wilayahLine = ($wilayahLine ? $wilayahLine . ', ' : '') . implode(' - ', $kotaProvParts);
+        }
+
+        // Format Tanggal Bahasa Indonesia
+        $bulanIndoMap = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+        $fmtIndoDate = function ($dateVal) use ($bulanIndoMap) {
+            if (empty($dateVal)) return '-';
+            try {
+                $dt = \Carbon\Carbon::parse($dateVal);
+                return $dt->format('d') . ' ' . ($bulanIndoMap[(int)$dt->format('n')] ?? $dt->format('F')) . ' ' . $dt->format('Y');
+            } catch (\Throwable $e) {
+                return (string)$dateVal;
+            }
+        };
+
+        $tanggalTerbit = !empty($billing->payment_publish)
+            ? $fmtIndoDate($billing->payment_publish)
+            : $fmtIndoDate($billing->date_create ?? now());
+
+        $jatuhTempoText = !empty($billing->expiry)
+            ? $fmtIndoDate($billing->expiry)
+            : $fmtIndoDate(now()->endOfMonth());
+
+        $bulanNum = (int)($billing->bulan_tagihan ?? date('n'));
+        $tahunStr = (string)($billing->tahun_tagihan ?? date('Y'));
+        $bulanTahunIndo = ($bulanIndoMap[$bulanNum] ?? date('F')) . ' ' . $tahunStr;
+
+        // Metode Pembayaran
+        $isCash = ($billing->payment_type == '3' || str_contains(strtolower($billing->desc_payment_type ?? ''), 'cash') || str_contains(strtolower($billing->desc_payment_type ?? ''), 'collector'));
+        $metodeBayarText = $isCash ? 'Cash' : 'Net. 30';
+
+        // Perhitungan Nominal
+        $nominalTotal    = (float)($billing->total_layanan ?? 0);
         $nominalPotongan = (float)($billing->potongan ?? 0);
-        $subtotal = $nominalTotal + $nominalPotongan;
+        $nominalDenda    = (float)($billing->denda ?? 0);
+        $subtotal        = max(0, $nominalTotal + $nominalPotongan - $nominalDenda);
 
         $nominalPPN = 0;
-        if (!empty($billing->ppn) && (float)$billing->ppn > 0) {
+        if (!empty($billing->ppn) && (float)$billing->ppn > 0 && (string)($billing->tax ?? '') === '1') {
             $nominalPPN = round($subtotal * (float)$billing->ppn);
         }
 
-        // Format Rupiah
-        $totalFormatted = 'Rp ' . number_format($nominalTotal, 2, ',', '.');
-        $subtotalFormatted = 'Rp ' . number_format($subtotal, 2, ',', '.');
-        $potonganFormatted = $nominalPotongan > 0 ? 'Rp ' . number_format($nominalPotongan, 2, ',', '.') : '0';
-        $ppnFormatted = $nominalPPN > 0 ? 'Rp ' . number_format($nominalPPN, 2, ',', '.') : 'Rp 0,00 (include)';
-
-        // Layanan Text
-        $bw = $billing->nominal_bandwith ? $billing->nominal_bandwith . ' Mbps' : '';
-        $kategoriBw = strtoupper($billing->nama_kategori_bandwith ?: 'INTERNET BROADBAND');
-        $layananText = "LAYANAN " . $kategoriBw . ($bw ? " " . $bw : "");
-
-        // Periode & Jatuh Tempo
-        $periodeText = $billing->periode_tagihan ?: ($billing->bulan_tagihan . ' ' . $billing->tahun_tagihan);
-        if ($billing->expiry) {
-            $jatuhTempoText = \Carbon\Carbon::parse($billing->expiry)->translatedFormat('d F Y');
-        } else {
-            $jatuhTempoText = 'Tanggal 20 Setiap Bulan';
+        // Layanan & Keterangan
+        $kategoriRaw = trim((string)($billing->nama_kategori_bandwith ?: 'LocalLoop'));
+        $kategoriFmt = ucwords(strtolower($kategoriRaw));
+        if (strtolower($kategoriRaw) === 'localloop') {
+            $kategoriFmt = 'LocalLoop';
         }
+        $bwText = !empty($billing->nominal_bandwith) ? ($billing->nominal_bandwith . ' Mbps') : '';
+        $namaBarangText = trim($kategoriFmt . ' ' . $bwText) . ' ( Bulan ' . $bulanTahunIndo . ' )';
+        $keteranganItem = $billing->site_lokasi ?: ($billing->note_request ?: ($billing->nama_pop ?: '-'));
 
-        // PIC Keuangan Selalu IDA MAYASARI
-        $picKeuangan = 'IDA MAYASARI';
+        // Bank
+        $rawRek = trim((string)($billing->no_rekening ?? ''));
+        $isDefaultBank = ($rawRek === '' || strtoupper($rawRek) === 'CASH');
+        $bankDisplay = $isDefaultBank ? 'Mandiri' : ($billing->nama_bank ?: 'Mandiri');
+        $rekeningDisplay = $isDefaultBank ? '131-00-5556664-2' : $rawRek;
     @endphp
 
     @if($bgBase64)
@@ -382,185 +316,143 @@
 
     <div class="content-container">
 
-        <!-- 1. Document Title -->
-        <div class="title-container">
-            <div class="invoice-main-title">INVOICE</div>
-            <div class="invoice-sub-title">TAGIHAN</div>
-        </div>
-
-        <!-- 2. Customer & Company Info Boxes -->
-        <table class="info-table">
+        {{-- Header Info: Sale To & Invoice Metadata --}}
+        <table class="top-grid">
             <tr>
-                <td class="info-box info-box-left">
-                    <div class="customer-name">{{ $namaPelanggan }}</div>
-                    <div class="customer-address">{{ $alamatLengkap }}</div>
+                <td class="top-left">
+                    <div class="sale-to-label">Sale To :</div>
+                    <div class="cust-name">{{ $namaPelanggan }}</div>
+                    <div class="cust-addr">
+                        {{ $alamatJalan }}
+                        @if(!empty($wilayahLine))
+                            <br>{{ $wilayahLine }}
+                        @endif
+                    </div>
                 </td>
-                <td class="info-box info-box-right">
-                    <div class="company-bold-title">PT. CONNECTI JELAJAH PRIANGAN</div>
-                    <table class="meta-list-table">
+                <td class="top-right">
+                    <div class="invoice-heading">INVOICE</div>
+                    <table class="meta-table">
                         <tr>
-                            <td class="meta-label">No tagihan</td>
-                            <td class="meta-colon">:</td>
+                            <td class="meta-lbl">Faktur #</td>
+                            <td class="meta-sep">:</td>
                             <td class="meta-val">{{ $billing->kode_billing_layanan }}</td>
                         </tr>
                         <tr>
-                            <td class="meta-label">Nomor Pelanggan</td>
-                            <td class="meta-colon">:</td>
-                            <td class="meta-val">{{ $billing->nomor_internet }}</td>
+                            <td class="meta-lbl">Tanggal</td>
+                            <td class="meta-sep">:</td>
+                            <td class="meta-val">{{ $tanggalTerbit }}</td>
                         </tr>
                         <tr>
-                            <td class="meta-label">Periode Pemakaian</td>
-                            <td class="meta-colon">:</td>
-                            <td class="meta-val">{{ $periodeText }}</td>
-                        </tr>
-                        <tr>
-                            <td class="meta-label">Jatuh Tempo</td>
-                            <td class="meta-colon">:</td>
+                            <td class="meta-lbl">Jatuh Tempo</td>
+                            <td class="meta-sep">:</td>
                             <td class="meta-val">{{ $jatuhTempoText }}</td>
+                        </tr>
+                        <tr>
+                            <td class="meta-lbl">Metode Pembayaran</td>
+                            <td class="meta-sep">:</td>
+                            <td class="meta-val">{{ $metodeBayarText }}</td>
+                        </tr>
+                    </table>
+
+                    <table class="total-bar">
+                        <tr>
+                            <td class="text-left">Total</td>
+                            <td class="text-right">{{ number_format($nominalTotal, 0, ',', '.') }}</td>
                         </tr>
                     </table>
                 </td>
             </tr>
         </table>
 
-        <!-- 3. Main Item Table -->
-        <table class="item-table">
+        {{-- Tabel Item Tagihan --}}
+        <table class="items-table">
             <thead>
                 <tr>
-                    <th style="width: 5%;" class="text-center">No</th>
-                    <th style="width: 55%;">Layanan</th>
-                    <th style="width: 15%;" class="text-center">Qty</th>
-                    <th style="width: 25%;" class="text-right">Tagihan</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr class="item-row">
-                    <td class="text-center">1</td>
-                    <td><strong>{{ $layananText }}</strong></td>
-                    <td class="text-center">1</td>
-                    <td class="text-right">{{ $subtotalFormatted }}</td>
-                </tr>
-                <tr>
-                    <td colspan="2" rowspan="3" class="terbilang-cell">
-                        <span style="font-weight: normal; color: #4b5563;">Terbilang : </span>
-                        <span class="terbilang-text">{{ $terbilangText }}</span>
-                    </td>
-                    <td class="calc-label-cell">POTONGAN</td>
-                    <td class="calc-val-cell">{{ $potonganFormatted }}</td>
-                </tr>
-                <tr>
-                    <td class="calc-label-cell">PPN</td>
-                    <td class="calc-val-cell">{{ $ppnFormatted }}</td>
-                </tr>
-                <tr>
-                    <td class="calc-label-cell total-highlight">TAGIHAN BULAN INI</td>
-                    <td class="calc-val-cell total-highlight">{{ $totalFormatted }}</td>
-                </tr>
-            </tbody>
-        </table>
-
-        <!-- 4. Authorization / Payment Section (3 Columns) -->
-        <table class="auth-table">
-            <thead>
-                <tr>
-                    <th>Pembayaran</th>
-                    <th>Mengetahui</th>
-                    <th>Pelanggan</th>
+                    <th class="text-center" style="width: 28%;">Nama Barang</th>
+                    <th class="text-center" style="width: 24%;">Keterangan</th>
+                    <th class="text-center" style="width: 10%;">Qty</th>
+                    <th class="text-right" style="width: 19%;">Harga Satuan (Rp.)</th>
+                    <th class="text-right" style="width: 19%;">Jumlah (Rp.)</th>
                 </tr>
             </thead>
             <tbody>
                 <tr>
-                    <td>
-                        <div style="font-weight: bold; margin-bottom: 3px; font-size: 8px; color: #000000;">LINK PEMBAYARAN :</div>
-                        @if(!empty($paymentUrl))
-                            <a href="{{ $paymentUrl }}" target="_blank" class="pay-link">Klik Disini</a>
-                        @else
-                            <a href="https://cjp.net.id/payment/{{ $billing->nomor_internet }}" target="_blank" class="pay-link">Klik Disini</a>
-                        @endif
-                        @if(!empty($billing->nama_bank) || !empty($billing->no_rekening))
-                            <div style="font-size: 7.5px; color: #4b5563; margin-top: 3px;">
-                                {{ $billing->nama_bank ?: 'Bank' }} &bull; {{ $billing->no_rekening }}
-                            </div>
-                        @endif
-                    </td>
-                    <td>
-                        <div style="height: 30px;"></div>
-                        <span class="sign-line">{{ $picKeuangan }}</span>
-                        <div class="sign-sub">Keuangan</div>
-                    </td>
-                    <td>
-                        <div style="height: 30px;"></div>
-                        <span class="sign-line">{{ $namaPelanggan }}</span>
-                        <div class="sign-sub">Pelanggan</div>
-                    </td>
+                    <td class="text-left">{{ $namaBarangText }}</td>
+                    <td class="text-left">{{ $keteranganItem }}</td>
+                    <td class="text-center">1</td>
+                    <td class="text-right">{{ number_format($subtotal, 0, ',', '.') }}</td>
+                    <td class="text-right">{{ number_format($subtotal, 0, ',', '.') }}</td>
                 </tr>
             </tbody>
         </table>
 
-        <!-- 5. Perforated / Cut-out Line -->
-        <div class="perforated-container">
-            <span class="perforated-text">&ndash;&ndash; Gunting / Potong Disini Untuk Bukti Pembayaran &ndash;&ndash;</span>
+        {{-- Pesan, Info Bank & Ringkasan Subtotal/PPN/Total --}}
+        <table class="bottom-split">
+            <tr>
+                <td class="split-left">
+                    <div class="pesan-title">Pesan</div>
+                    <div class="pesan-text">
+                        Pelanggan yang terhormat,<br>
+                        Mohon melakukan pembayaran melalui rekening yang tertera.<br>
+                        Kirimkan konfirmasi melalui email billing@connectijp.co.id
+                    </div>
+
+                    <div class="bank-block">
+                        Bank :<br>
+                        {{ $bankDisplay }} A/N : PT. Connecti Jelajah Priangan<br>
+                        Nomor : {{ $rekeningDisplay }}
+                    </div>
+                </td>
+                <td class="split-right">
+                    <table class="summary-table">
+                        <tr>
+                            <td class="summary-label">Subtotal</td>
+                            <td class="summary-val">{{ number_format($subtotal, 0, ',', '.') }}</td>
+                        </tr>
+                        @if($nominalPotongan > 0)
+                            <tr>
+                                <td class="summary-label">Potongan</td>
+                                <td class="summary-val">-{{ number_format($nominalPotongan, 0, ',', '.') }}</td>
+                            </tr>
+                        @endif
+                        @if($nominalDenda > 0)
+                            <tr>
+                                <td class="summary-label">Denda</td>
+                                <td class="summary-val">+{{ number_format($nominalDenda, 0, ',', '.') }}</td>
+                            </tr>
+                        @endif
+                        <tr>
+                            <td class="summary-label">PPN 11.0%</td>
+                            <td class="summary-val">{{ $nominalPPN > 0 ? number_format($nominalPPN, 0, ',', '.') : '-' }}</td>
+                        </tr>
+                        <tr class="summary-total">
+                            <td class="summary-label" style="color: #dc2626; font-weight: bold;">TOTAL</td>
+                            <td class="summary-val" style="color: #dc2626; font-weight: bold;">{{ number_format($nominalTotal, 0, ',', '.') }}</td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+
+        {{-- Terbilang --}}
+        <div class="terbilang-block">
+            <div class="terbilang-label">TERBILANG</div>
+            <div class="terbilang-value">{{ strtoupper($terbilangText) }}</div>
         </div>
 
-        <!-- 6. Slip Pembayaran (Bottom Half) -->
-        <table class="slip-header-table">
+        {{-- Tanda Tangan Direktur --}}
+        <table class="signature-wrap">
             <tr>
-                <td class="slip-header-company">PT. CONNECTI JELAJAH PRIANGAN</td>
-                <td class="slip-header-title">SLIP PEMBAYARAN</td>
-            </tr>
-        </table>
-
-        <table class="slip-box-table">
-            <tr>
-                <td>
-                    <strong>Nomor Tagihan :</strong> {{ $billing->kode_billing_layanan }}
-                </td>
-                <td>
-                    <strong>Periode Tagihan :</strong> {{ $periodeText }}
-                </td>
-            </tr>
-            <tr>
-                <td>
-                    <strong>Nomor Pelanggan :</strong> {{ $billing->nomor_internet }}
-                </td>
-                <td>
-                    <strong>Jatuh Tempo :</strong> {{ $jatuhTempoText }}
-                </td>
-            </tr>
-            <tr>
-                <td>
-                    <strong>Nama Pelanggan :</strong> {{ $namaPelanggan }}
-                </td>
-                <td>
-                    <strong>Jumlah Tagihan :</strong> <strong>{{ $totalFormatted }}</strong>
+                <td></td>
+                <td class="signature-box">
+                    <div>Hormat kami,</div>
+                    <div class="sig-company">PT. CONNECTI JELAJAH PRIANGAN</div>
+                    <div class="sig-space"></div>
+                    <div class="sig-name">Levandri Ahmad Fauzan Ajmal</div>
+                    <div class="sig-role">Direktur</div>
                 </td>
             </tr>
         </table>
-
-        <!-- Dual Signatures in Slip -->
-        <table class="slip-sign-table">
-            <tr>
-                <td>Petugas</td>
-                <td>Pelanggan</td>
-            </tr>
-            <tr>
-                <td class="slip-sign-space"></td>
-                <td class="slip-sign-space"></td>
-            </tr>
-            <tr>
-                <td><strong>TTD / Nama</strong></td>
-                <td><strong>{{ $namaPelanggan }}</strong></td>
-            </tr>
-        </table>
-
-        <!-- Catatan & Ketentuan -->
-        <div class="notes-container">
-            <div class="notes-title">catatan :</div>
-            <ul>
-                <li>Apabila pelanggan belum melakukan pembayaran sampai dengan jatuh tempo (Maksimal Tanggal 20 setiap bulan), maka akan dilakukan pemutusan koneksi sementara terhitung mulai pukul 24.00 pada tanggal akhir periode sebelumnya.</li>
-                <li>Untuk pelanggan yang melakukan pembayaran melalui <strong>Transfer Bank</strong>, mohon memberikan konfirmasi via Whatsapp ke nomor <strong>0895-0841-6636</strong> dengan mencantumkan bukti pembayaran.</li>
-            </ul>
-        </div>
 
     </div>
 

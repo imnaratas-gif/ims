@@ -1174,6 +1174,35 @@ class BillingController extends Controller
             abort(404, 'Data Invoice Layanan tidak ditemukan.');
         }
 
+        // Lengkapi data tambahan (site_lokasi, denda, nama_bank, no_rekening) secara aman
+        try {
+            $trx = DB::table('trx_billing_layanan')
+                ->where('kode_billing_layanan', $billing->kode_billing_layanan)
+                ->first();
+            if ($trx) {
+                $billing->denda = $billing->denda ?? ($trx->denda ?? 0);
+                $billing->no_rekening = $billing->no_rekening ?? ($trx->no_rekening ?? null);
+                $billing->payment_publish = $billing->payment_publish ?? ($trx->payment_publish ?? null);
+                $billing->expiry = $billing->expiry ?? ($trx->expiry ?? null);
+            }
+            if (!empty($billing->no_rekening) && strtoupper((string)$billing->no_rekening) !== 'CASH' && empty($billing->nama_bank)) {
+                $bankName = DB::table('m_bank')->where('no_rekening', $billing->no_rekening)->value('nama_bank');
+                if ($bankName) {
+                    $billing->nama_bank = $bankName;
+                }
+            }
+            if (empty($billing->site_lokasi) && !empty($billing->nomor_internet)) {
+                $regExtra = DB::table('trx_batchjob_register')
+                    ->where('nomor_internet', $billing->nomor_internet)
+                    ->select('site_lokasi', 'note_request')
+                    ->first();
+                if ($regExtra) {
+                    $billing->site_lokasi = $regExtra->site_lokasi ?? null;
+                    $billing->note_request = $billing->note_request ?? ($regExtra->note_request ?? null);
+                }
+            }
+        } catch (\Throwable $e) {}
+
         $totalLayanan = (float)($billing->total_layanan ?? 0);
         $terbilangText = $this->terbilang($totalLayanan);
 
