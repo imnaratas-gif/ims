@@ -293,6 +293,11 @@ Route::middleware(\App\Http\Middleware\EnsureAuthenticated::class)->group(functi
     Route::delete('/billing/registrasi/{kode_billing}', [BillingController::class, 'destroyRegistrasi'])->where('kode_billing', '.*');
 
     Route::get('/billing/layanan', [BillingController::class, 'layanan'])->name('billing.layanan');
+    Route::get('/billing/layanan/generate-candidates', [BillingController::class, 'getGenerateCandidatesJson'])->name('billing.layanan.generate-candidates');
+    Route::post('/billing/layanan/generate', [BillingController::class, 'generateLayanan'])->name('billing.layanan.generate');
+    Route::get('/billing/layanan/export', [BillingController::class, 'exportLayanan'])->name('billing.layanan.export');
+    Route::get('/billing/layanan/detail', [BillingController::class, 'detailLayanan'])->name('billing.layanan.detail.query');
+    Route::get('/billing/layanan/{kode_billing}/detail', [BillingController::class, 'detailLayanan'])->name('billing.layanan.detail')->where('kode_billing', '.*');
     Route::get('/billing/layanan/{kode_billing}/pdf', [BillingController::class, 'downloadPdf'])->name('billing.layanan.pdf')->where('kode_billing', '.*');
     Route::post('/billing/layanan/publish', [BillingController::class, 'publishLayanan'])->name('billing.layanan.publish');
     Route::post('/billing/layanan/renew-link', [BillingController::class, 'renewLinkLayanan'])->name('billing.layanan.renew-link');

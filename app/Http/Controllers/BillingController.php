@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\BillingLayananXlsxExporter;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class BillingController extends Controller
@@ -211,110 +214,157 @@ class BillingController extends Controller
     }
 
     /**
+     * Query builder terpusat untuk filter Billing Layanan (dipakai index & export)
+     */
+    private function buildLayananFilterQuery(Request $request)
+    {
+        $query = DB::table('view_billing_layanan')
+            ->where(function ($q) {
+                $q->where('hide', '0')->orWhereNull('hide');
+            });
+
+        if ($request->filled('bulan')) {
+            $query->where('bulan_tagihan', sprintf("%02d", $request->bulan));
+        }
+
+        if ($request->filled('tahun')) {
+            $query->where('tahun_tagihan', $request->tahun);
+        }
+
+        if ($request->filled('layanan')) {
+            $query->where('nama_kategori_bandwith', $request->layanan);
+        }
+
+        if ($request->filled('status_user')) {
+            $su = strtolower(trim((string) $request->status_user));
+            if (in_array($su, ['aktif', '20', '23'], true)) {
+                $query->whereIn('status_reg', ['20', '20.0', '20.1', '23']);
+            } elseif (in_array($su, ['suspend', '21'], true)) {
+                $query->whereIn('status_reg', ['21', '21.1', '22']);
+            } else {
+                $query->where('status_reg', $request->status_user);
+            }
+        }
+
+        if ($request->filled('search')) {
+            $search = trim((string) $request->search);
+            $query->where(function ($q) use ($search) {
+                $q->where('nama_pelanggan', 'like', "%{$search}%")
+                  ->orWhere('nomor_internet', 'like', "%{$search}%")
+                  ->orWhere('kode_billing_layanan', 'like', "%{$search}%")
+                  ->orWhere('invoice_file', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('wilayah')) {
+            $query->where('nama_kota_pasang', $request->wilayah);
+        }
+
+        if ($request->filled('metode_bayar')) {
+            $query->where('payment_type', $request->metode_bayar);
+        }
+
+        if ($request->filled('bank')) {
+            $query->where('no_rekening', $request->bank);
+        }
+
+        if ($request->filled('status_bayar')) {
+            $query->where('status_bill_lay', $request->status_bayar);
+        }
+
+        return $query;
+    }
+
+    /**
      * Halaman Invoice Layanan
      */
     public function layanan(Request $request)
     {
         $this->authorizeFinance();
 
-        $query = DB::table('view_billing_layanan')
+        $perPage = (int) $request->input('per_page', 10);
+        if (!in_array($perPage, [10, 25, 50, 100], true)) {
+            $perPage = 10;
+        }
+
+        $query = $this->buildLayananFilterQuery($request);
+
+        // Ringkasan Statistik (ikuti filter bulan & tahun jika dipilih)
+        $kpiQuery = DB::table('view_billing_layanan')
             ->where(function ($q) {
                 $q->where('hide', '0')->orWhereNull('hide');
             });
 
-        // Filter: Bulan Tagihan
         if ($request->filled('bulan')) {
-            $query->where('bulan_tagihan', sprintf("%02d", $request->bulan));
+            $kpiQuery->where('bulan_tagihan', sprintf("%02d", $request->bulan));
         }
-
-        // Filter: Tahun Tagihan
         if ($request->filled('tahun')) {
-            $query->where('tahun_tagihan', $request->tahun);
+            $kpiQuery->where('tahun_tagihan', $request->tahun);
         }
 
-        // Filter: Layanan
-        if ($request->filled('layanan')) {
-            $query->where('nama_kategori_bandwith', $request->layanan);
-        }
-
-        // Filter: Status User
-        if ($request->filled('status_user')) {
-            $query->where('status_reg', $request->status_user);
-        }
-
-        // Filter: Search Nama / Nomor
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('nama_pelanggan', 'like', "%{$search}%")
-                  ->orWhere('nomor_internet', 'like', "%{$search}%")
-                  ->orWhere('kode_billing_layanan', 'like', "%{$search}%");
-            });
-        }
-
-        // Filter: Wilayah
-        if ($request->filled('wilayah')) {
-            $query->where('nama_kota_pasang', $request->wilayah);
-        }
-
-        // Filter: Metode Bayar
-        if ($request->filled('metode_bayar')) {
-            $query->where('payment_type', $request->metode_bayar);
-        }
-
-        // Filter: Bank / Rekening
-        if ($request->filled('bank')) {
-            $query->where('no_rekening', $request->bank);
-        }
-
-        // Filter: Status Bayar
-        if ($request->filled('status_bayar')) {
-            $query->where('status_bill_lay', $request->status_bayar);
-        }
-
-        // Ringkasan Statistik
-        $allBilling = DB::table('view_billing_layanan')
-            ->where(function ($q) {
-                $q->where('hide', '0')->orWhereNull('hide');
-            })
-            ->get();
+        $allBilling = $kpiQuery->select('status_bill_lay', 'desc_bill_lay', 'total_layanan')->get();
 
         $statAutoPublish = [
-            'count'  => $allBilling->filter(fn($r) => str_contains(strtolower($r->desc_bill_lay ?? ''), 'auto publish') || str_contains(strtolower($r->desc_bill_lay ?? ''), 'generating') || $r->status_bill_lay == '12')->count(),
-            'amount' => $allBilling->filter(fn($r) => str_contains(strtolower($r->desc_bill_lay ?? ''), 'auto publish') || str_contains(strtolower($r->desc_bill_lay ?? ''), 'generating') || $r->status_bill_lay == '12')->sum(fn($r) => (float)($r->total_layanan ?? 0)),
+            'count'  => $allBilling->filter(fn($r) => str_contains(strtolower($r->desc_bill_lay ?? ''), 'auto publish') || str_contains(strtolower($r->desc_bill_lay ?? ''), 'generating') || in_array((string)$r->status_bill_lay, ['11', '12'], true))->count(),
+            'amount' => $allBilling->filter(fn($r) => str_contains(strtolower($r->desc_bill_lay ?? ''), 'auto publish') || str_contains(strtolower($r->desc_bill_lay ?? ''), 'generating') || in_array((string)$r->status_bill_lay, ['11', '12'], true))->sum(fn($r) => (float)($r->total_layanan ?? 0)),
         ];
 
         $statPublish = [
-            'count'  => $allBilling->filter(fn($r) => str_contains(strtolower($r->desc_bill_lay ?? ''), 'publish billing') || $r->status_bill_lay == '13')->count(),
-            'amount' => $allBilling->filter(fn($r) => str_contains(strtolower($r->desc_bill_lay ?? ''), 'publish billing') || $r->status_bill_lay == '13')->sum(fn($r) => (float)($r->total_layanan ?? 0)),
+            'count'  => $allBilling->filter(fn($r) => str_contains(strtolower($r->desc_bill_lay ?? ''), 'publish billing') || (string)$r->status_bill_lay === '13')->count(),
+            'amount' => $allBilling->filter(fn($r) => str_contains(strtolower($r->desc_bill_lay ?? ''), 'publish billing') || (string)$r->status_bill_lay === '13')->sum(fn($r) => (float)($r->total_layanan ?? 0)),
         ];
 
         $statWaiting = [
-            'count'  => $allBilling->filter(fn($r) => str_contains(strtolower($r->desc_bill_lay ?? ''), 'waiting') || $r->status_bill_lay == '14')->count(),
-            'amount' => $allBilling->filter(fn($r) => str_contains(strtolower($r->desc_bill_lay ?? ''), 'waiting') || $r->status_bill_lay == '14')->sum(fn($r) => (float)($r->total_layanan ?? 0)),
+            'count'  => $allBilling->filter(fn($r) => str_contains(strtolower($r->desc_bill_lay ?? ''), 'waiting') || (string)$r->status_bill_lay === '14')->count(),
+            'amount' => $allBilling->filter(fn($r) => str_contains(strtolower($r->desc_bill_lay ?? ''), 'waiting') || (string)$r->status_bill_lay === '14')->sum(fn($r) => (float)($r->total_layanan ?? 0)),
         ];
 
         $statPaid = [
-            'count'  => $allBilling->filter(fn($r) => str_contains(strtolower($r->desc_bill_lay ?? ''), 'paid') || $r->status_bill_lay == '15')->count(),
-            'amount' => $allBilling->filter(fn($r) => str_contains(strtolower($r->desc_bill_lay ?? ''), 'paid') || $r->status_bill_lay == '15')->sum(fn($r) => (float)($r->total_layanan ?? 0)),
+            'count'  => $allBilling->filter(fn($r) => str_contains(strtolower($r->desc_bill_lay ?? ''), 'paid') || (string)$r->status_bill_lay === '15')->count(),
+            'amount' => $allBilling->filter(fn($r) => str_contains(strtolower($r->desc_bill_lay ?? ''), 'paid') || (string)$r->status_bill_lay === '15')->sum(fn($r) => (float)($r->total_layanan ?? 0)),
         ];
 
         $query->orderBy('kode_billing_layanan', 'desc');
 
-        $rows = $query->paginate(10)->withQueryString();
+        $rows = $query->paginate($perPage)->withQueryString();
+
+        // Lengkapi kolom tambahan (payment_respond_post, notif_wa, notif_mail, denda) dari trx_billing_layanan jika tersedia
+        $kodeBillings = collect($rows->items())->pluck('kode_billing_layanan')->filter()->values()->toArray();
+        if (!empty($kodeBillings)) {
+            try {
+                $trxExtra = DB::table('trx_billing_layanan')
+                    ->whereIn('kode_billing_layanan', $kodeBillings)
+                    ->get()
+                    ->keyBy('kode_billing_layanan');
+
+                foreach ($rows as $row) {
+                    $trx = $trxExtra->get($row->kode_billing_layanan);
+                    if ($trx) {
+                        $row->payment_respond_post = $row->payment_respond_post ?? ($trx->payment_respond_post ?? null);
+                        $row->notif_wa = $row->notif_wa ?? ($trx->notif_wa ?? '0');
+                        $row->notif_mail = $row->notif_mail ?? ($trx->notif_mail ?? '0');
+                        $row->denda = $row->denda ?? ($trx->denda ?? '0');
+                        $row->amount_paid = $row->amount_paid ?? ($trx->amount_paid ?? '0');
+                    }
+                }
+            } catch (\Throwable $e) {
+                // Abaikan jika kolom opsional tidak ada
+            }
+        }
 
         // Dropdowns data
         $layananList     = DB::table('m_bandwith_kategori')->pluck('nama_kategori_bandwith')->filter()->unique();
         $statusBayarList = DB::table('m_status_bill_lay')->get();
         $metodeBayarList = DB::table('m_payment_type')->where('hide', '0')->orWhereNull('hide')->get();
         $bankList        = DB::table('m_bank')->get();
-        $wilayahList     = DB::table('view_billing_layanan')->whereNotNull('nama_kota_pasang')->pluck('nama_kota_pasang')->unique();
+        $wilayahList     = DB::table('view_billing_layanan')->whereNotNull('nama_kota_pasang')->distinct()->orderBy('nama_kota_pasang')->pluck('nama_kota_pasang');
         $bulanList       = [
             '01' => 'Januari', '02' => 'Februari', '03' => 'Maret', '04' => 'April',
             '05' => 'Mei', '06' => 'Juni', '07' => 'Juli', '08' => 'Agustus',
             '09' => 'September', '10' => 'Oktober', '11' => 'November', '12' => 'Desember'
         ];
-        $tahunList = ['2023', '2024', '2025', '2026'];
+        $currentYear = (int) date('Y');
+        $tahunList = collect(range(2023, max(2026, $currentYear + 1)))->map(fn($y) => (string)$y)->all();
 
         return view('billing.layanan', compact(
             'rows',
@@ -330,6 +380,430 @@ class BillingController extends Controller
             'bulanList',
             'tahunList'
         ));
+    }
+
+    /**
+     * JSON Kandidat Pelanggan untuk Modal Generate Invoice
+     */
+    public function getGenerateCandidatesJson(Request $request)
+    {
+        $this->authorizeFinance();
+
+        $bulan = str_pad((string)$request->query('bulan', date('m')), 2, '0', STR_PAD_LEFT);
+        $tahun = (string)$request->query('tahun', date('Y'));
+        $search = trim((string)$request->query('search', ''));
+        $layanan = trim((string)$request->query('layanan', ''));
+
+        $bulanInt = (int)$bulan;
+        $tahunInt = (int)$tahun;
+        $prevMonthInt = ($bulanInt === 1) ? 12 : ($bulanInt - 1);
+        $prevYearInt = ($bulanInt === 1) ? ($tahunInt - 1) : $tahunInt;
+
+        $namaBulanShort = Carbon::createFromDate($tahunInt, $bulanInt, 1)->format('M');
+        $periodeStr = "{$namaBulanShort} {$tahun}";
+
+        $query = DB::table('trx_batchjob_register as reg')
+            ->leftJoin('m_bandwith as b', 'reg.kode_bandwith', '=', 'b.kode_bandwith')
+            ->leftJoin('m_bandwith_kategori as bk', 'b.kode_kategori_bandwith', '=', 'bk.kode_kategori_bandwith')
+            ->leftJoin('m_pelanggan as mp', 'reg.nik_penduduk', '=', 'mp.nik_penduduk')
+            ->whereIn('reg.status_reg', ['20', '20.0', '20.1', '21', '21.1', '22', '23'])
+            ->where(function ($q) {
+                $q->where('reg.hide', '0')->orWhereNull('reg.hide')->orWhere('reg.hide', '');
+            })
+            ->whereNotNull('reg.nomor_internet')
+            ->where('reg.nomor_internet', '!=', '');
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('reg.nama_pelanggan', 'like', "%{$search}%")
+                  ->orWhere('reg.nomor_internet', 'like', "%{$search}%")
+                  ->orWhere('mp.nomor_hp', 'like', "%{$search}%");
+            });
+        }
+
+        if ($layanan !== '' && $layanan !== 'ALL' && $layanan !== 'Semua Layanan') {
+            $query->where('bk.nama_kategori_bandwith', 'like', "%{$layanan}%");
+        }
+
+        $pelanggans = $query->select([
+            'reg.nomor_internet',
+            'reg.nama_pelanggan',
+            'mp.nama_penduduk',
+            'bk.kode_kategori_bandwith',
+            'bk.nama_kategori_bandwith',
+            'b.nominal_bandwith',
+            'b.harga_bandwith',
+            'reg.potongan',
+            'reg.status_reg',
+            'reg.last_month_billing',
+            'reg.last_year_billing',
+        ])->orderBy('reg.nama_pelanggan', 'asc')->limit(250)->get()->unique('nomor_internet');
+
+        $pelanggans = $pelanggans->filter(function ($p) {
+            $kodeKat = strtoupper(trim($p->kode_kategori_bandwith ?? ''));
+            $namaKat = strtoupper(trim($p->nama_kategori_bandwith ?? ''));
+            return !($kodeKat === 'BF' || str_contains($namaKat, 'BROADBAND FREE'));
+        })->values();
+
+        $noInternets = $pelanggans->pluck('nomor_internet')->filter()->values();
+        $existingInvoices = $noInternets->isNotEmpty()
+            ? DB::table('trx_billing_layanan')
+                ->whereIn('bulan_tagihan', array_unique([$bulan, (string)$bulanInt]))
+                ->where('tahun_tagihan', $tahun)
+                ->where(function ($q) {
+                    $q->where('hide', '0')->orWhereNull('hide');
+                })
+                ->whereIn('nomor_internet', $noInternets)
+                ->pluck('status_bill_lay', 'nomor_internet')
+            : collect();
+
+        $priorInvoices = $noInternets->isNotEmpty()
+            ? DB::table('trx_billing_layanan')
+                ->whereIn('nomor_internet', $noInternets)
+                ->where(function ($q) {
+                    $q->where('hide', '0')->orWhereNull('hide');
+                })
+                ->pluck('nomor_internet')
+                ->flip()
+            : collect();
+
+        $expectedPrevStr = Carbon::createFromDate($prevYearInt, $prevMonthInt, 1)->format('M Y');
+
+        $data = $pelanggans->map(function ($p) use ($existingInvoices, $priorInvoices, $periodeStr, $prevMonthInt, $prevYearInt, $expectedPrevStr) {
+            $hasInv = $existingInvoices->has($p->nomor_internet);
+            $harga = (float)($p->harga_bandwith ?? 0);
+            $pot = (float)($p->potongan ?? 0);
+            $pendingNominal = max(0, $harga - $pot);
+
+            $custLastMonth = (int)($p->last_month_billing ?? 0);
+            $custLastYear = (int)($p->last_year_billing ?? 0);
+
+            $isFirstBilling = false;
+            if ($custLastYear <= 1970 || $custLastMonth <= 0) {
+                if (!$priorInvoices->has($p->nomor_internet)) {
+                    $isFirstBilling = true;
+                    $custLastMonth = $prevMonthInt;
+                    $custLastYear = $prevYearInt;
+                }
+            }
+
+            $lastBillingDisplay = '-';
+            if ($isFirstBilling) {
+                $lastBillingDisplay = 'Pelanggan Baru';
+            } elseif ($custLastMonth > 0 && $custLastYear > 1970) {
+                try {
+                    $lastBillingDisplay = Carbon::createFromDate($custLastYear, $custLastMonth, 1)->format('M Y');
+                } catch (\Throwable $e) {
+                    $lastBillingDisplay = "{$custLastMonth}/{$custLastYear}";
+                }
+            }
+
+            $isSequentialValid = ($custLastMonth === $prevMonthInt && $custLastYear === $prevYearInt);
+
+            return [
+                'nomor_internet'        => $p->nomor_internet,
+                'nama_pelanggan'        => $p->nama_pelanggan ?: ($p->nama_penduduk ?? 'Pelanggan'),
+                'layanan'               => $p->nama_kategori_bandwith ?? '-',
+                'bandwidth'             => $p->nominal_bandwith ? ($p->nominal_bandwith . ' Mbps') : '-',
+                'periode'               => $periodeStr,
+                'last_billing'          => $lastBillingDisplay,
+                'expected_prev_billing' => $expectedPrevStr,
+                'is_sequential_valid'   => $isSequentialValid,
+                'can_generate'          => !$hasInv && $isSequentialValid,
+                'pending_nominal'       => $pendingNominal,
+                'pending_formatted'     => 'Rp ' . number_format($pendingNominal, 0, ',', '.'),
+                'is_generated'          => $hasInv,
+                'status_bill_lay'       => $existingInvoices[$p->nomor_internet] ?? null,
+            ];
+        })->values();
+
+        return response()->json([
+            'success' => true,
+            'total'   => $data->count(),
+            'data'    => $data,
+        ]);
+    }
+
+    /**
+     * Generate Invoice Layanan (Single & Massal)
+     */
+    public function generateLayanan(Request $request)
+    {
+        $this->authorizeFinance();
+
+        $request->validate([
+            'bulan' => 'required',
+            'tahun' => 'required',
+        ]);
+
+        $bulan = str_pad((string)$request->input('bulan'), 2, '0', STR_PAD_LEFT);
+        $tahun = (string)$request->input('tahun');
+        $uName = substr(session('user.username') ?? session('user.nama_karyawan') ?? 'FINANCE', 0, 20);
+        $jenisGenerate = $request->input('jenis_generate', 'single');
+        $nomorInternet = trim((string)$request->input('nomor_internet', ''));
+        $autoPublish = $request->input('auto_publish', 'yes');
+        $ignoreSequential = $request->boolean('ignore_sequential');
+        $layananFilter = trim((string)$request->input('layanan', ''));
+
+        $bulanInt = (int)$bulan;
+        $tahunInt = (int)$tahun;
+        $prevMonthInt = ($bulanInt === 1) ? 12 : ($bulanInt - 1);
+        $prevYearInt = ($bulanInt === 1) ? ($tahunInt - 1) : $tahunInt;
+        $namaBulanShort = Carbon::createFromDate($tahunInt, $bulanInt, 1)->format('M');
+        $periodeTagihan = "{$namaBulanShort} {$tahun}";
+        $now = now();
+        $expiry = Carbon::createFromDate($tahunInt, $bulanInt, 1)->endOfMonth()->setTime(23, 59, 0);
+        $statusBill = ($autoPublish === 'yes') ? '13' : '12';
+
+        $createForCustomer = function ($p) use ($bulan, $tahun, $periodeTagihan, $statusBill, $autoPublish, $now, $expiry, $uName) {
+            $kodeBilling = "INV/{$p->nomor_internet}/{$bulan}/{$tahun}";
+            $exists = DB::table('trx_billing_layanan')
+                ->where('kode_billing_layanan', $kodeBilling)
+                ->where(function ($q) {
+                    $q->where('hide', '0')->orWhereNull('hide');
+                })
+                ->exists();
+            if ($exists) {
+                return ['created' => false, 'kode' => $kodeBilling];
+            }
+
+            $hargaBandwith = (float)($p->harga_bandwith ?? 0);
+            $potongan = (float)($p->potongan ?? 0);
+            $totalLayanan = max(0, $hargaBandwith - $potongan);
+            $invoiceFile = Str::slug(($p->nama_kategori_bandwith ?: 'INV') . '-PERIODE-' . strtoupper($nama = str_replace(' ', '-', $periodeTagihan))) . '-' . rand(1000, 9999) . '.pdf';
+
+            DB::table('trx_billing_layanan')->insert([
+                'kode_billing_layanan' => $kodeBilling,
+                'nomor_internet'       => $p->nomor_internet,
+                'kode_bandwith'        => $p->kode_bandwith ?? null,
+                'nominal_bandwith'     => $p->nominal_bandwith ?? '0',
+                'bulan_tagihan'        => $bulan,
+                'tahun_tagihan'        => $tahun,
+                'periode_tagihan'      => $periodeTagihan,
+                'potongan'             => (string)$potongan,
+                'desc_potongan'        => $p->potongan_note ?? '-',
+                'ppn'                  => $p->ppn_nom ?? '0.11',
+                'tax'                  => $p->ppn ?? '2',
+                'voucher'              => '-',
+                'total_layanan'        => (string)$totalLayanan,
+                'notif_mail'           => '0',
+                'notif_wa'             => '0',
+                'status_bill_lay'      => $statusBill,
+                'denda'                => '0',
+                'invoice_file'         => $invoiceFile,
+                'payment_type'         => '1',
+                'no_rekening'          => 'CASH',
+                'payment_publish'      => ($autoPublish === 'yes') ? $now : null,
+                'expiry'               => $expiry,
+                'date_create'          => $now,
+                'user_create'          => $uName,
+                'date_update'          => $now,
+                'user_update'          => $uName,
+                'hide'                 => '0',
+            ]);
+
+            try {
+                if (Schema::hasTable('trx_billing_layanan_detail')) {
+                    DB::table('trx_billing_layanan_detail')->insertOrIgnore([
+                        'kode_billing_lay_detail' => "D-{$p->nomor_internet}-{$bulan}/{$tahun}-T11",
+                        'kode_billing_layanan'    => $kodeBilling,
+                        'kode_item'               => 'T11',
+                        'komponen'                => 'LAYANAN ' . ($p->nama_kategori_bandwith ?? 'INTERNET') . ' ' . ($p->nominal_bandwith ?? '') . ' Mbps',
+                        'qty'                     => 1,
+                        'biaya'                   => (string)$hargaBandwith,
+                        'date_create'             => $now,
+                        'user_create'             => $uName,
+                        'hide'                    => '0',
+                    ]);
+                }
+            } catch (\Throwable $e) {}
+
+            try {
+                if (Schema::hasTable('trx_billing_layanan_log')) {
+                    DB::table('trx_billing_layanan_log')->insert([
+                        'kode_billing_lay_log' => "LOG-{$p->nomor_internet}-{$bulan}/{$tahun}-" . time(),
+                        'kode_billing_layanan' => $kodeBilling,
+                        'status_bill_lay'      => $statusBill,
+                        'note_billing_lay'     => "Invoice Generated by {$uName}",
+                        'date_create'          => $now,
+                        'user_create'          => $uName,
+                        'hide'                 => '0',
+                    ]);
+                }
+            } catch (\Throwable $e) {}
+
+            try {
+                DB::table('trx_batchjob_register')
+                    ->where('nomor_internet', $p->nomor_internet)
+                    ->update([
+                        'last_month_billing' => $bulan,
+                        'last_year_billing'  => $tahun,
+                    ]);
+            } catch (\Throwable $e) {}
+
+            return ['created' => true, 'kode' => $kodeBilling];
+        };
+
+        if ($jenisGenerate === 'single' && $nomorInternet !== '') {
+            $p = DB::table('trx_batchjob_register as reg')
+                ->leftJoin('m_bandwith as b', 'reg.kode_bandwith', '=', 'b.kode_bandwith')
+                ->leftJoin('m_bandwith_kategori as bk', 'b.kode_kategori_bandwith', '=', 'bk.kode_kategori_bandwith')
+                ->where('reg.nomor_internet', $nomorInternet)
+                ->select('reg.*', 'b.nominal_bandwith', 'b.harga_bandwith', 'bk.kode_kategori_bandwith', 'bk.nama_kategori_bandwith')
+                ->first();
+
+            if (!$p) {
+                return back()->with('error', "Pelanggan dengan nomor internet {$nomorInternet} tidak ditemukan.");
+            }
+
+            $custLastMonth = (int)($p->last_month_billing ?? 0);
+            $custLastYear = (int)($p->last_year_billing ?? 0);
+            if ($custLastYear <= 1970 || $custLastMonth <= 0) {
+                $hasPrior = DB::table('trx_billing_layanan')
+                    ->where('nomor_internet', $p->nomor_internet)
+                    ->where(function ($q) { $q->where('hide', '0')->orWhereNull('hide'); })
+                    ->exists();
+                if (!$hasPrior) {
+                    $custLastMonth = $prevMonthInt;
+                    $custLastYear = $prevYearInt;
+                }
+            }
+
+            if (!$ignoreSequential && ($custLastMonth !== $prevMonthInt || $custLastYear !== $prevYearInt)) {
+                $expectedName = Carbon::createFromDate($prevYearInt, $prevMonthInt, 1)->format('M Y');
+                return back()->with('error', "Invoice periode {$periodeTagihan} belum dapat dibuat karena periode sebelumnya ({$expectedName}) belum di-generate. Centang 'Abaikan Urutan Bulan' bila perlu.");
+            }
+
+            $res = $createForCustomer($p);
+            if (!$res['created']) {
+                return back()->with('error', "Invoice {$res['kode']} sudah pernah diterbitkan sebelumnya.");
+            }
+
+            return redirect()->route('billing.layanan', ['bulan' => $bulan, 'tahun' => $tahun])
+                ->with('success', "Invoice {$res['kode']} berhasil diterbitkan.");
+        }
+
+        // Mass generate
+        $massQuery = DB::table('trx_batchjob_register as reg')
+            ->leftJoin('m_bandwith as b', 'reg.kode_bandwith', '=', 'b.kode_bandwith')
+            ->leftJoin('m_bandwith_kategori as bk', 'b.kode_kategori_bandwith', '=', 'bk.kode_kategori_bandwith')
+            ->whereIn('reg.status_reg', ['20', '20.0', '20.1', '23'])
+            ->where(function ($q) { $q->where('reg.hide', '0')->orWhereNull('reg.hide')->orWhere('reg.hide', ''); })
+            ->whereNotNull('reg.nomor_internet')
+            ->where('reg.nomor_internet', '!=', '');
+
+        if ($layananFilter !== '' && $layananFilter !== 'ALL' && $layananFilter !== 'Semua Layanan') {
+            $massQuery->where('bk.nama_kategori_bandwith', 'like', "%{$layananFilter}%");
+        }
+
+        $candidates = $massQuery->select('reg.*', 'b.nominal_bandwith', 'b.harga_bandwith', 'bk.kode_kategori_bandwith', 'bk.nama_kategori_bandwith')
+            ->get()
+            ->unique('nomor_internet');
+
+        $createdCount = 0;
+        $skippedCount = 0;
+        foreach ($candidates as $p) {
+            $kodeKat = strtoupper(trim($p->kode_kategori_bandwith ?? ''));
+            $namaKat = strtoupper(trim($p->nama_kategori_bandwith ?? ''));
+            if ($kodeKat === 'BF' || str_contains($namaKat, 'BROADBAND FREE')) {
+                continue;
+            }
+            $res = $createForCustomer($p);
+            if ($res['created']) {
+                $createdCount++;
+            } else {
+                $skippedCount++;
+            }
+        }
+
+        return redirect()->route('billing.layanan', ['bulan' => $bulan, 'tahun' => $tahun])
+            ->with('success', "Generate massal selesai: {$createdCount} invoice baru diterbitkan, {$skippedCount} dilewati (sudah ada).");
+    }
+
+    /**
+     * JSON Detail Breakdown Invoice Layanan
+     */
+    public function detailLayanan(Request $request, $kode_billing = null)
+    {
+        $this->authorizeFinance();
+        $decodedKode = $request->input('kode_billing') ?: ($request->input('kode') ?: urldecode((string)$kode_billing));
+
+        $invoice = DB::table('view_billing_layanan')
+            ->where('kode_billing_layanan', $decodedKode)
+            ->first();
+
+        if (!$invoice) {
+            return response()->json(['error' => 'Invoice tidak ditemukan.'], 404);
+        }
+
+        try {
+            $trx = DB::table('trx_billing_layanan')->where('kode_billing_layanan', $decodedKode)->first();
+            if ($trx) {
+                $invoice->payment_respond_post = $invoice->payment_respond_post ?? ($trx->payment_respond_post ?? null);
+                $invoice->denda = $invoice->denda ?? ($trx->denda ?? '0');
+                $invoice->amount_paid = $invoice->amount_paid ?? ($trx->amount_paid ?? '0');
+                $invoice->note_adjusment = $invoice->note_adjusment ?? ($trx->note_adjusment ?? null);
+            }
+        } catch (\Throwable $e) {}
+
+        $items = collect();
+        try {
+            if (Schema::hasTable('trx_billing_layanan_detail')) {
+                $items = DB::table('trx_billing_layanan_detail')
+                    ->where('kode_billing_layanan', $decodedKode)
+                    ->get();
+            }
+        } catch (\Throwable $e) {}
+
+        $logs = collect();
+        try {
+            if (Schema::hasTable('trx_billing_layanan_log')) {
+                $logs = DB::table('trx_billing_layanan_log')
+                    ->where('kode_billing_layanan', $decodedKode)
+                    ->orderBy('date_create', 'desc')
+                    ->limit(10)
+                    ->get();
+            }
+        } catch (\Throwable $e) {}
+
+        return response()->json([
+            'invoice' => $invoice,
+            'items'   => $items,
+            'logs'    => $logs,
+        ]);
+    }
+
+    /**
+     * Export Excel (.xlsx) Data Billing Layanan sesuai filter aktif
+     */
+    public function exportLayanan(Request $request)
+    {
+        $this->authorizeFinance();
+
+        try {
+            $invoices = $this->buildLayananFilterQuery($request)
+                ->orderBy('kode_billing_layanan', 'desc')
+                ->get();
+
+            $u = session('user', []);
+            $userAuth = $u['username'] ?? ($u['nama_karyawan'] ?? 'FINANCE');
+            $appliedFilters = [
+                'bulan'   => $request->bulan ?? null,
+                'tahun'   => $request->tahun ?? null,
+                'layanan' => $request->layanan ?? null,
+                'search'  => $request->search ?? null,
+            ];
+
+            $exporter = new BillingLayananXlsxExporter();
+            $tmpFile = $exporter->generate($invoices, $userAuth, $appliedFilters);
+            $filename = 'Laporan_Billing_Layanan_' . date('Ymd_His') . '.xlsx';
+
+            return response()->download($tmpFile, $filename, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ])->deleteFileAfterSend(true);
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Gagal mengekspor data billing: ' . $e->getMessage());
+        }
     }
 
     /**
