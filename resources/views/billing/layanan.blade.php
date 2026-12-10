@@ -527,16 +527,12 @@
                                                 <i class="fa-solid fa-check text-[9px]"></i>
                                                 <span>Lunas</span>
                                             </div>
-                                            <form method="POST" action="{{ route('billing.layanan.rollback') }}" onsubmit="return confirm('Rollback status invoice {{ $row->kode_billing_layanan }} dari Paid ke Publish Billing?')" class="m-0">
-                                                @csrf
-                                                <input type="hidden" name="kode_billing" value="{{ $row->kode_billing_layanan }}">
-                                                <button type="submit" title="Rollback Pembayaran" class="h-6 w-6 inline-flex items-center justify-center rounded-md bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 transition cursor-pointer">
-                                                    <i class="fa-solid fa-rotate-left text-[10px]"></i>
-                                                </button>
-                                            </form>
+                                            <button type="button" onclick="openRollbackModal('{{ $row->kode_billing_layanan }}', '{{ addslashes($namaPel) }}')" title="Rollback Pembayaran" class="h-6 w-6 inline-flex items-center justify-center rounded-md bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 transition cursor-pointer">
+                                                <i class="fa-solid fa-rotate-left text-[10px]"></i>
+                                            </button>
                                         </div>
                                     @elseif($isBelumPublish)
-                                        <form method="POST" action="{{ route('billing.layanan.publish') }}" onsubmit="return confirm('Publish invoice {{ $row->kode_billing_layanan }} sekarang?')" class="m-0">
+                                        <form method="POST" action="{{ route('billing.layanan.publish') }}" class="m-0">
                                             @csrf
                                             <input type="hidden" name="kode_billing" value="{{ $row->kode_billing_layanan }}">
                                             <button type="submit" class="h-6 w-full inline-flex items-center justify-center gap-1 px-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition cursor-pointer">
@@ -545,14 +541,11 @@
                                             </button>
                                         </form>
                                     @else
-                                        <form method="POST" action="{{ route('billing.layanan.accept') }}" onsubmit="return confirm('Accept pembayaran untuk invoice {{ $row->kode_billing_layanan }} (Ubah status menjadi Paid)?')" class="m-0">
-                                            @csrf
-                                            <input type="hidden" name="kode_billing" value="{{ $row->kode_billing_layanan }}">
-                                            <button type="submit" class="h-6 w-full inline-flex items-center justify-center gap-1 px-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition cursor-pointer">
-                                                <i class="fa-solid fa-circle-check text-[9px]"></i>
-                                                <span>Approve</span>
-                                            </button>
-                                        </form>
+                                        <button type="button" onclick="openPayModal('{{ $row->kode_billing_layanan }}', '{{ addslashes($namaPel) }}', '{{ $totalTagihanNum }}', '{{ $row->no_rekening ?? '' }}')"
+                                                class="h-6 w-full inline-flex items-center justify-center gap-1 px-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition cursor-pointer shadow-2xs" title="Approve Pembayaran Lunas">
+                                            <i class="fa-solid fa-circle-check text-[9px]"></i>
+                                            <span>Approve</span>
+                                        </button>
                                     @endif
 
                                     {{-- Tier 2: Compact Icon Buttons (Detail, Adjust, Hapus) --}}
@@ -570,15 +563,10 @@
                                         </button>
 
                                         @if(!$isPaid)
-                                            <form method="POST" action="{{ route('billing.layanan.destroy') }}" onsubmit="return confirm('Yakin ingin menghapus billing {{ $row->kode_billing_layanan }}?')" class="flex-1 m-0">
-                                                @csrf
-                                                @method('DELETE')
-                                                <input type="hidden" name="kode_billing" value="{{ $row->kode_billing_layanan }}">
-                                                <button type="submit" title="Hapus Tagihan"
-                                                        class="h-6 w-full inline-flex items-center justify-center rounded-md bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 transition cursor-pointer">
-                                                    <i class="fa-solid fa-trash-can text-[10px]"></i>
-                                                </button>
-                                            </form>
+                                            <button type="button" onclick="openDeleteModal('{{ $row->kode_billing_layanan }}', '{{ addslashes($namaPel) }}')" title="Hapus Tagihan"
+                                                    class="h-6 flex-1 inline-flex items-center justify-center rounded-md bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 transition cursor-pointer">
+                                                <i class="fa-solid fa-trash-can text-[10px]"></i>
+                                            </button>
                                         @endif
                                     </div>
                                 </div>
@@ -964,6 +952,172 @@
     </div>
 </div>
 
+{{-- 5. MODAL KONFIRMASI BAYAR: MANUAL TRANSFER (ALA IMSv2) --}}
+<div id="payConfirmModal" class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-xl w-full overflow-hidden">
+        <form method="POST" action="{{ route('billing.layanan.accept') }}" id="payConfirmForm">
+            @csrf
+            <input type="hidden" name="kode_billing" id="payKodeBillingInput" value="">
+
+            {{-- Header --}}
+            <div class="px-6 py-4 bg-[#061d28] border-b border-[#0d2a38] flex items-center justify-between text-white">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center">
+                        <i class="fa-solid fa-circle-check text-base"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-white tracking-wide">Konfirmasi Bayar: Manual Transfer</h3>
+                        <p class="text-[11px] text-slate-300">Verifikasi pelunasan tagihan invoice pelanggan</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closePayModal()" class="text-slate-400 hover:text-white text-xl leading-none cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                {{-- Info Ringkasan & Nominal --}}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5 flex flex-col justify-center">
+                        <div class="flex justify-between items-center gap-2">
+                            <span class="text-slate-500">No. Invoice:</span>
+                            <span id="payKodeText" class="font-bold text-slate-900 font-mono"></span>
+                        </div>
+                        <div class="flex justify-between items-center gap-2">
+                            <span class="text-slate-500">Pelanggan:</span>
+                            <span id="payNamaText" class="font-bold text-blue-600 truncate max-w-[160px]"></span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nominal Diterima (Rp)</label>
+                        <input type="number" name="nominal_bayar" id="payNominalInput" required min="1"
+                               class="w-full bg-slate-50 border border-slate-200 text-emerald-600 font-bold text-base rounded-xl px-3.5 py-2.5 focus:bg-white focus:border-emerald-500 outline-none">
+                    </div>
+                </div>
+
+                {{-- Detail Transfer --}}
+                <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Rekening Bank Tujuan</label>
+                        <select name="no_rekening" id="payBankSelect" class="w-full bg-white border border-slate-200 text-slate-800 text-xs rounded-xl px-3 py-2.5 outline-none focus:border-blue-500">
+                            <option value="">Bank Mandiri (131-00-5556664-2)</option>
+                            @foreach($bankList as $bk)
+                                @if(strtoupper(trim($bk->nama_bank ?? '')) !== 'CASH' && strtoupper(trim($bk->no_rekening ?? '')) !== 'CASH')
+                                    <option value="{{ $bk->no_rekening }}">{{ $bk->nama_bank }} ({{ $bk->no_rekening }})</option>
+                                @endif
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">No. Ref Transfer <span class="text-slate-400 font-normal">(Opsional)</span></label>
+                        <input type="text" name="no_kwitansi" id="payRefInput" placeholder="Contoh: REF123456 / A.N Pengirim"
+                               class="w-full bg-white border border-slate-200 text-slate-800 text-xs rounded-xl px-3 py-2.5 outline-none focus:border-blue-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Catatan Verifikasi</label>
+                    <input type="text" name="catatan" id="payCatatanInput" value="Pembayaran Manual Transfer Terverifikasi"
+                           class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl px-3.5 py-2.5 outline-none focus:bg-white focus:border-emerald-500">
+                </div>
+            </div>
+
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5">
+                <button type="button" onclick="closePayModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/20 cursor-pointer inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <span>Approve &amp; Tandai Lunas</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{-- 6. MODAL ROLLBACK PEMBAYARAN --}}
+<div id="rollbackModal" class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
+        <form method="POST" action="{{ route('billing.layanan.rollback') }}">
+            @csrf
+            <input type="hidden" name="kode_billing" id="rbKodeInput" value="">
+            <div class="p-6 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center">
+                            <i class="fa-solid fa-rotate-left"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900">Batalkan Pembayaran</h3>
+                            <p class="text-[11px] text-slate-500">Rollback pelunasan jika salah approve</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeRollbackModal()" class="text-slate-400 hover:text-slate-600 text-lg cursor-pointer">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 leading-relaxed">
+                    Yakin ingin membatalkan status lunas invoice <strong id="rbKodeText" class="font-mono text-slate-900"></strong> milik <strong id="rbNamaText" class="text-slate-900"></strong>? Status akan dikembalikan ke <strong>Publish Billing</strong>.
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Alasan Pembatalan <span class="text-slate-400 font-normal">(Opsional)</span></label>
+                    <input type="text" name="alasan" placeholder="Contoh: Salah klik approve / nominal belum masuk..."
+                           class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl px-3 py-2.5 outline-none focus:border-rose-500">
+                </div>
+            </div>
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+                <button type="button" onclick="closeRollbackModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-rotate-left"></i> Ya, Batalkan
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{-- 7. MODAL HAPUS TAGIHAN --}}
+<div id="deleteBillModal" class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
+        <form method="POST" action="{{ route('billing.layanan.destroy') }}">
+            @csrf
+            @method('DELETE')
+            <input type="hidden" name="kode_billing" id="delKodeInput" value="">
+            <div class="p-6 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900">Hapus Tagihan</h3>
+                            <p class="text-[11px] text-slate-500">Konfirmasi penghapusan invoice</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeDeleteModal()" class="text-slate-400 hover:text-slate-600 text-lg cursor-pointer">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 leading-relaxed">
+                    Apakah Anda yakin ingin menghapus tagihan <strong id="delKodeText" class="font-mono text-slate-900"></strong> milik <strong id="delNamaText" class="text-slate-900"></strong>?
+                </div>
+            </div>
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+                <button type="button" onclick="closeDeleteModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-trash-can"></i> Ya, Hapus
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 {{-- 3. MODAL ADJUST / PENYESUAIAN INVOICE LAYANAN --}}
 <div id="adjustModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-gray-100 max-w-md w-full p-6 relative space-y-4">
@@ -1265,6 +1419,49 @@
         document.getElementById('bpTahunInput').value = document.getElementById('bpTahun').value;
         document.getElementById('bpStatusInput').value = document.getElementById('bpStatus').value;
         document.getElementById('batchPrintForm').submit();
+    }
+
+    // Pay / Approve Modal
+    function openPayModal(kodeBilling, namaPelanggan, nominal, noRekening) {
+        document.body.classList.add('has-modal');
+        document.getElementById('payKodeBillingInput').value = kodeBilling;
+        document.getElementById('payKodeText').textContent = kodeBilling;
+        document.getElementById('payNamaText').textContent = namaPelanggan;
+        document.getElementById('payNominalInput').value = Math.round(Number(nominal || 0));
+        const bankSel = document.getElementById('payBankSelect');
+        if (bankSel) bankSel.value = (noRekening && noRekening.toUpperCase() !== 'CASH') ? noRekening : '';
+        document.getElementById('payRefInput').value = '';
+        document.getElementById('payConfirmModal').classList.remove('hidden');
+    }
+    function closePayModal() {
+        document.getElementById('payConfirmModal').classList.add('hidden');
+        document.body.classList.remove('has-modal');
+    }
+
+    // Rollback Modal
+    function openRollbackModal(kodeBilling, namaPelanggan) {
+        document.body.classList.add('has-modal');
+        document.getElementById('rbKodeInput').value = kodeBilling;
+        document.getElementById('rbKodeText').textContent = kodeBilling;
+        document.getElementById('rbNamaText').textContent = namaPelanggan;
+        document.getElementById('rollbackModal').classList.remove('hidden');
+    }
+    function closeRollbackModal() {
+        document.getElementById('rollbackModal').classList.add('hidden');
+        document.body.classList.remove('has-modal');
+    }
+
+    // Delete Modal
+    function openDeleteModal(kodeBilling, namaPelanggan) {
+        document.body.classList.add('has-modal');
+        document.getElementById('delKodeInput').value = kodeBilling;
+        document.getElementById('delKodeText').textContent = kodeBilling;
+        document.getElementById('delNamaText').textContent = namaPelanggan;
+        document.getElementById('deleteBillModal').classList.remove('hidden');
+    }
+    function closeDeleteModal() {
+        document.getElementById('deleteBillModal').classList.add('hidden');
+        document.body.classList.remove('has-modal');
     }
 
     // Adjust Modal

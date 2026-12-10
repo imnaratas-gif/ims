@@ -1016,17 +1016,47 @@ class BillingController extends Controller
             return back()->with('error', 'Data invoice tidak ditemukan.');
         }
 
+        $nominalBayar = $request->filled('nominal_bayar')
+            ? preg_replace('/[^0-9]/', '', (string)$request->input('nominal_bayar'))
+            : $bill->total_layanan;
+
+        $updateData = [
+            'status_bill_lay' => '15', // Paid
+            'payment_type'    => '2',  // Manual Transfer
+            'payment_paid'    => $now,
+            'amount_paid'     => $nominalBayar !== '' ? $nominalBayar : $bill->total_layanan,
+            'date_update'     => $now,
+            'user_update'     => $uName,
+        ];
+
+        if ($request->filled('no_rekening')) {
+            $updateData['no_rekening'] = $request->input('no_rekening');
+        }
+
         DB::table('trx_billing_layanan')
             ->where('kode_billing_layanan', $kode_billing)
-            ->update([
-                'status_bill_lay' => '15', // Paid
-                'payment_paid'    => $now,
-                'amount_paid'     => $bill->total_layanan,
-                'date_update'     => $now,
-                'user_update'     => $uName,
-            ]);
+            ->update($updateData);
 
-        return back()->with('success', "Pembayaran invoice {$kode_billing} berhasil di-accept (Status: Paid).");
+        try {
+            if (Schema::hasTable('trx_billing_layanan_log')) {
+                $noteParts = array_filter([
+                    'Pembayaran Manual Transfer diverifikasi oleh ' . $uName,
+                    $request->filled('no_kwitansi') ? 'Ref: ' . $request->input('no_kwitansi') : null,
+                    $request->filled('catatan') ? $request->input('catatan') : null,
+                ]);
+                DB::table('trx_billing_layanan_log')->insert([
+                    'kode_billing_lay_log' => 'LOG-' . ($bill->nomor_internet ?? 'INV') . '-' . time(),
+                    'kode_billing_layanan' => $kode_billing,
+                    'status_bill_lay'      => '15',
+                    'note_billing_lay'     => substr(implode(' | ', $noteParts), 0, 250),
+                    'date_create'          => $now,
+                    'user_create'          => $uName,
+                    'hide'                 => '0',
+                ]);
+            }
+        } catch (\Throwable $e) {}
+
+        return back()->with('success', "Pembayaran invoice {$kode_billing} berhasil diverifikasi (Status: Paid).");
     }
 
     /**
@@ -1047,6 +1077,21 @@ class BillingController extends Controller
                 'date_update'     => now(),
                 'user_update'     => $uName,
             ]);
+
+        try {
+            if (Schema::hasTable('trx_billing_layanan_log')) {
+                $alasan = trim((string)$request->input('alasan', ''));
+                DB::table('trx_billing_layanan_log')->insert([
+                    'kode_billing_lay_log' => 'LOG-RB-' . time(),
+                    'kode_billing_layanan' => $kode_billing,
+                    'status_bill_lay'      => '13',
+                    'note_billing_lay'     => substr('Rollback pembayaran oleh ' . $uName . ($alasan !== '' ? ' (' . $alasan . ')' : ''), 0, 250),
+                    'date_create'          => now(),
+                    'user_create'          => $uName,
+                    'hide'                 => '0',
+                ]);
+            }
+        } catch (\Throwable $e) {}
 
         return back()->with('success', "Invoice {$kode_billing} berhasil di-rollback ke status Publish Billing.");
     }
