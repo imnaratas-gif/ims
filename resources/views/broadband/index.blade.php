@@ -45,24 +45,34 @@
         }
     }
 @endphp
-<div class="mb-6">
-    <div class="flex items-center gap-2 text-xs text-gray-400 mb-1">
-        <a href="{{ route('dashboard') }}" class="hover:text-blue-500 transition-colors">IMS</a>
-        <i class="fa-solid fa-chevron-right text-[9px]"></i>
-        <span class="text-gray-600 font-medium">Broadband</span>
+{{-- Top Navy Blue Header Banner (Sesuai Tema Sidebar FastConnect) --}}
+<div class="relative rounded-2xl p-4 sm:p-5 shadow-md border border-blue-500/20 mb-6"
+     style="background: linear-gradient(135deg, #1e3a5f 0%, #0f2647 50%, #162d4a 100%); box-shadow: 0 4px 24px rgba(59,130,246,0.16), inset 0 1px 0 rgba(255,255,255,0.07);">
+    <div class="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
+        <div class="absolute -right-10 -bottom-10 w-48 h-48 rounded-full opacity-15"
+             style="background: radial-gradient(circle, #60a5fa, transparent 70%);"></div>
     </div>
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+
+    <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-            <div class="flex items-center gap-2.5">
-                <h1 class="text-xl font-bold text-gray-800">Data Layanan Broadband</h1>
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                    <i class="fa-solid fa-database text-[10px]"></i> Database ims_v3
+            <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-white text-slate-800 shadow-xs">
+                    <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+                    IMS &bull; Broadband
                 </span>
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-600">
-                    <i class="fa-solid fa-lock text-[9px]"></i> Read-Only
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-[#0b1b34]/85 text-blue-200 border border-blue-400/30">
+                    <i class="fa-solid fa-database text-[10px] text-cyan-300"></i>
+                    Database ims_v3
+                </span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium bg-white/10 text-blue-100 border border-white/15">
+                    <i class="fa-solid fa-lock text-[9px] text-blue-200"></i>
+                    Read-Only
                 </span>
             </div>
-            <p class="text-xs text-gray-500 mt-0.5">Integrasi data pendaftaran & koneksi internet dari tabel <code class="bg-gray-100 text-gray-700 px-1 py-0.5 rounded font-mono text-[11px]">trx_batchjob_register</code></p>
+            <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">Data Layanan Broadband</h1>
+            <p class="text-xs text-blue-100/90 mt-0.5 max-w-2xl leading-relaxed">
+                Integrasi data pendaftaran &amp; koneksi internet dari tabel <code class="bg-white/15 text-blue-100 px-1.5 py-0.5 rounded font-mono text-[11px]">trx_batchjob_register</code>
+            </p>
         </div>
     </div>
 </div>
