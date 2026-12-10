@@ -1022,8 +1022,31 @@
                                                 <td class="py-3 px-4 text-gray-700">{{ $b->periode_tagihan ?? (($b->bulan_tagihan ?? '-') . '/' . ($b->tahun_tagihan ?? '-')) }}</td>
                                                 <td class="py-3 px-4 font-bold text-gray-800">Rp {{ number_format((float) ($b->total_layanan ?? $b->nominal ?? 0), 0, ',', '.') }}</td>
                                                 <td class="py-3 px-4">
-                                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {{ in_array(($b->status_bill_lay ?? $b->status_bayar ?? ''), ['LUNAS', '01', 'PAID']) ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
-                                                        {{ $b->status_bill_lay ?? $b->status_bayar ?? 'BELUM LUNAS' }}
+                                                    @php
+                                                        $rawBillStatus = strtoupper(trim((string)($b->status_bill_lay ?? $b->status_bayar ?? '')));
+                                                        $isPaidBill = in_array($rawBillStatus, ['15', 'LUNAS', '01', 'PAID', '2'], true);
+                                                        if ($isPaidBill) {
+                                                            $billLabel = ($b->desc_bill_lay ?? null) ?: 'Paid (Lunas)';
+                                                            $billBadgeClass = 'bg-emerald-100 text-emerald-800';
+                                                        } elseif ($rawBillStatus === '13') {
+                                                            $billLabel = ($b->desc_bill_lay ?? null) ?: 'Publish Billing';
+                                                            $billBadgeClass = 'bg-blue-100 text-blue-800';
+                                                        } elseif ($rawBillStatus === '14') {
+                                                            $billLabel = ($b->desc_bill_lay ?? null) ?: 'Waiting Payment';
+                                                            $billBadgeClass = 'bg-cyan-100 text-cyan-800';
+                                                        } elseif ($rawBillStatus === '16') {
+                                                            $billLabel = ($b->desc_bill_lay ?? null) ?: 'Cancel Billing';
+                                                            $billBadgeClass = 'bg-rose-100 text-rose-800';
+                                                        } elseif (in_array($rawBillStatus, ['11', '12'], true)) {
+                                                            $billLabel = ($b->desc_bill_lay ?? null) ?: 'Draft';
+                                                            $billBadgeClass = 'bg-amber-100 text-amber-800';
+                                                        } else {
+                                                            $billLabel = ($b->desc_bill_lay ?? null) ?: ($rawBillStatus !== '' ? $rawBillStatus : 'Belum Lunas');
+                                                            $billBadgeClass = 'bg-amber-100 text-amber-800';
+                                                        }
+                                                    @endphp
+                                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {{ $billBadgeClass }}">
+                                                        {{ $billLabel }}
                                                     </span>
                                                 </td>
                                                 <td class="py-3 px-4 text-gray-500">{{ !empty($b->date_create) ? \Carbon\Carbon::parse($b->date_create)->translatedFormat('d M Y') : '-' }}</td>
